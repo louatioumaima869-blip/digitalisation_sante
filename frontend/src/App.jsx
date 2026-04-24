@@ -1,0 +1,46 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import Layout from './components/Layout.jsx';
+import Programmes from './pages/programmes.jsx';
+import Login from './pages/login.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Propositions from "./pages/propositions.jsx";
+import Arbitrage from './pages/arbitrage.jsx';
+import AxePolitique from "./pages/axePolitique.jsx";
+import Projets from './pages/projets.jsx';
+import Structures from './pages/structures.jsx';
+import ChaineCritique from './pages/ChaineCritique.jsx';
+import Users from './pages/users.jsx';
+
+
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="spinner" style={{ marginTop: 80 }} />;
+  return user ? children : <Navigate to="/login" replace />;
+};
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+            <Route index element={<Navigate to="/dashboard" replace />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="propositions" element={<Propositions />} />
+            <Route path="arbitrage" element={<Arbitrage />} />
+            <Route path="axes" element={<AxePolitique />} />
+            <Route path="programmes" element={<Programmes />} />
+            <Route path="projets" element={<Projets />} />
+            <Route path="structures" element={<Structures />} />
+            <Route path="chaine-critique" element={<ChaineCritique />} />
+            <Route path="users" element={<Users />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
