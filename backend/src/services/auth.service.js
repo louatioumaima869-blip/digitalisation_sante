@@ -42,7 +42,7 @@ const login = async ({ email, motDePasse }) => {
   }
 
   // FIX: was `req.email` (bug) — now correctly uses the email parameter
-  const user = await prisma.users.findUnique({ where: { email } });
+  const user = await prisma.user.findUnique({ where: { email } });
 
   if (!user) {
     const err = new Error('Email ou mot de passe incorrect');
@@ -52,11 +52,10 @@ const login = async ({ email, motDePasse }) => {
 
   // FIX: was comparing req.body.password vs user.password (wrong field names)
   const isValid = await bcrypt.compare(motDePasse, user.motDePasse);
-
   if (!isValid) {
     const err = new Error('Email ou mot de passe incorrect');
     err.statusCode = 401;
-    throw err;
+    throw err; 
   }
 
   // FIX: was using hardcoded SECRET "secret" — now uses process.env.JWT_SECRET

@@ -24,7 +24,6 @@ export const AuthProvider = ({ children }) => {
       try {
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         const res = await axios.get('/api/auth/me');
-        console.log('me result :'+  JSON.stringify(res))
         setUser(res.data);
       } catch (err) {
         console.log("Token invalid:", err.response?.data || err.message);

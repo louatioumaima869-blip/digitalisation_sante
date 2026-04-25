@@ -28,7 +28,7 @@ app.use('/api/auth',          authRoutes);
 app.use('/api/users',         userRoutes);
 app.use('/api/propositions',  propositionRoutes);
 app.use('/api/arbitrages',    arbitrageRoutes);
-app.use('/api/axesPolitique', axeRoutes);
+app.use('/api/axes',          axeRoutes);
 app.use('/api/programmes',    programmeRoutes);
 app.use('/api/projets',       projetRoutes);
 app.use('/api/structures',    structureRoutes);
