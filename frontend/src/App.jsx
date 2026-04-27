@@ -13,6 +13,7 @@ import Projets from './pages/projets.jsx';
 import Structures from './pages/structures.jsx';
 import ChaineCritique from './pages/ChaineCritique.jsx';
 import Users from './pages/users.jsx';
+import Register from './pages/register.jsx';
 
 
 const ProtectedRoute = ({ children }) => {
@@ -27,6 +28,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
