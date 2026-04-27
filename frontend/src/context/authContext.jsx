@@ -63,6 +63,34 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+
+    const register = async (nom, prenom, email, motDePasse) => {
+    try {
+            console.log('registerd');
+
+      const res = await axios.post('/api/auth/register', {
+        nom,
+        prenom,
+        email,
+        motDePasse,
+      });
+
+      console.log(res.data);
+     // const {user: u } = res.data;
+
+    //  localStorage.setItem('token', t);
+    //  axios.defaults.headers.common['Authorization'] = `Bearer ${t}`;
+
+   //   setToken(t);
+   //   setUser(u);
+
+      return 'success';
+    } catch (err) {
+      console.log("LOGIN ERROR:", err.response?.data || err.message);
+      throw err;
+    }
+  };
+
   // ========================
   // LOGOUT
   // ========================
@@ -74,7 +102,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout, register }}>
       {children}
     </AuthContext.Provider>
   );

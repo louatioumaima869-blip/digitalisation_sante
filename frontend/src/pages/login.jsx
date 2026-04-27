@@ -15,25 +15,16 @@ export default function Login() {
     setLoading(true);
     try {
       await login(form.email, form.motDePasse);
-      console.log('dashboard logged')
+      console.log('dashboard logged');
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Erreur de connexion');
-      console.log('dashboard crashed !')
+      console.log('dashboard crashed !');
     } finally {
       setLoading(false);
     }
   };
 
-  const demoAccounts = [
-    { email: 'admin@sante.tn', role: 'Administrateur Central' },
-    { email: 'decideur@sante.tn', role: 'Décideur' },
-    { email: 'correspondant@sante.tn', role: 'Correspondant IT' },
-    { email: 'chef@sante.tn', role: 'Chef de Projet' },
-    { email: ' gestionnairedeprogramme@sante.tn', role: 'gestionnaire de programme'},
-    { email:'gestionnairefinanciere@sante.tn' , role: 'gestionnaire financiere'},
-    { email: 'responsableCims@sante.tn' , role: 'responsable  7U'}
-  ];
 
   return (
     <div className="auth-container">
@@ -46,6 +37,7 @@ export default function Login() {
         {error && <div className="alert alert-error">⚠️ {error}</div>}
 
         <form onSubmit={handleSubmit}>
+          
           <div className="form-group">
             <label className="form-label">Adresse email</label>
             <input className="form-control" type="email" placeholder="email@sante.tn"
@@ -61,19 +53,7 @@ export default function Login() {
           </button>
         </form>
 
-        <div style={{ marginTop: 22, borderTop: '1px solid #eee', paddingTop: 16 }}>
-          <p className="text-muted text-sm" style={{ marginBottom: 10 }}>Comptes de démonstration (mot de passe: <strong>password123</strong>)</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {demoAccounts.map(acc => (
-              <button key={acc.email} className="btn btn-secondary btn-sm"
-                style={{ justifyContent: 'space-between' }}
-                onClick={() => setForm({ email: acc.email, motDePasse: 'password123' })}>
-                <span>{acc.email}</span>
-                <span className="text-muted">{acc.role}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+
       </div>
     </div>
   );

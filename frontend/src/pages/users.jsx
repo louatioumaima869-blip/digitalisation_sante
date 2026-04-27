@@ -8,7 +8,7 @@ const ROLES = [
   { value: 'ADMINISTRATEUR_CENTRAL', label: 'Administrateur Central' },
   { value: 'CHEF_DE_PROJET', label: 'Chef de Projet' },
   { value: 'COORDINATEUR_REGIONAL', label: 'Coordinateur Régional' },
-  { value: 'RESPONSABLE_CIMS', label: 'Responsable CIMS' },
+  { value: 'RESPONSABLE_mission', label: 'Responsable mission' },
   { value: 'gestionnaire_financier', label: 'gestionnaire_financiere' },
   { value: 'gestionnaire_de_programme', label: 'gestionnaire_de_programme' },
   
@@ -20,7 +20,7 @@ const ROLE_BADGE = {
   ADMINISTRATEUR_CENTRAL: 'badge-rejete',
   CHEF_DE_PROJET: 'badge-hr',
   COORDINATEUR_REGIONAL: 'badge-eps',
-  RESPONSABLE_CIMS: 'badge-en_etude',
+  RESPONSABLE_mission: 'badge-en_etude',
 };
 
 export default function Users() {

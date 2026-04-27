@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -17,9 +17,7 @@ export default function Register() {
         setError('');
         setLoading(true);
         try {
-            console.log('register')
             await register(form.nom, form.prenom, form.email, form.motDePasse);
-            console.log('register success');
             navigate('/login');
         } catch (err) {
             setError(err.response?.data?.error || 'Erreur de connexion');
