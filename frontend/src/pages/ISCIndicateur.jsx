@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import api from '../services/api'
+import api from '../pages/services/api'
 
 const TYPE_LABEL = { direction_regionale:'Directions Regionales', hopital:'Hopitaux', csr:'Centres de Sante (CSR)', dispensaire:'Dispensaires' }
 const TYPE_COLOR = { direction_regionale:'#1d4ed8', hopital:'#15803d', csr:'#7c3aed', dispensaire:'#b45309' }

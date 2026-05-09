@@ -80,7 +80,7 @@ module.exports = {
   createDependance,
   getDependances,
   safeDeleteModule
-};const prisma = require('../config/db');
+};
 
 // ➕ CREATE DEPENDANCE MODULE
 const createDependance = async (sourceId, targetId, type = "FINISH_TO_START") => {

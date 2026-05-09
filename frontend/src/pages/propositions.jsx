@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { propositionAPI, structureAPI } from './services/api';
+import { propositionAPI, structureAPI } from '../pages/services/api';
 import { useAuth } from '../context/authContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, Lock, FileText } from 'lucide-react';
@@ -44,7 +44,7 @@ function Modal({ initial, onClose, onSave }) {
   );
 }
 
-export function PropositionsPage() {
+export  default  function PropositionsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [modal, setModal] = useState(false);

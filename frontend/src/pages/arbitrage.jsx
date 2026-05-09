@@ -81,7 +81,7 @@ function DecisionModal({ proposition, axes, onClose, onDecide }) {
   );
 }
 
-export function ArbitragePage() {
+export default function ArbitragePage() {
   const { isDirecteur } = useAuth();
   const qc = useQueryClient();
   const [selected, setSelected] = useState(null);

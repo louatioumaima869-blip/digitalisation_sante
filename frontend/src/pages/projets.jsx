@@ -41,7 +41,7 @@ function KanbanBoard({ projets, canEdit, onUpdate }) {
   );
 }
 
-export function ProjetsPage() {
+export default function ProjetsPage() {
   const { user } = useAuth();
   const canEdit = ['ADMIN','CHEF_PROJET'].includes(user?.role);
   const qc = useQueryClient();

@@ -38,7 +38,7 @@ const COULEURS = {
   ABANDONNEE: '#6b7280'
 };
 
-export function DashboardPage() {
+export  default function DashboardPage() {
 
   const { user } = useAuth();
 

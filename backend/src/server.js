@@ -20,6 +20,7 @@ const notificationRoutes = require('./routes/notification.routes');
 const logicielRoutes = require('./routes/logiciel.routes');
 const moduleRoutes = require('./routes/module.routes');
 const sanitaryRoutes = require('./routes/sanitary.routes');
+const dependanceModule = require('./routes/dependanceModule.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -50,6 +51,7 @@ app.use('/api/notification', notificationRoutes);
 app.use('/api/logiciel', logicielRoutes);
 app.use('/api/module', moduleRoutes);
 app.use('/api/sanitary', sanitaryRoutes);
+app.use('/api/dependanceModule', dependanceModuleRoutes);
 
 // ── Health check ───────────────────────
 app.get('/api/health', (_req, res) =>

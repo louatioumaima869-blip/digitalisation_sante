@@ -1,4 +1,4 @@
-const service = require('../services/dependanceModule.service');
+const service = require('../services/dependanceModule.service')
 
 // ➕ CREATE
 const createDependance = async (req, res, next) => {

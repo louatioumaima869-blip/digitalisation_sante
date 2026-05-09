@@ -5,7 +5,7 @@ import { Building2, Search, ChevronDown, ChevronUp } from 'lucide-react';
 
 const TYPE_COLOR = { HR:'bg-blue-100 text-blue-700', HC:'bg-violet-100 text-violet-700', EPS:'bg-emerald-100 text-emerald-700', AUTRE:'bg-slate-100 text-slate-600' };
 
-export function StructuresPage() {
+export  default function StructuresPage() {
   const [search, setSearch] = useState('');
   const [filtType, setFiltType] = useState('');
   const [expanded, setExpanded] = useState(null);

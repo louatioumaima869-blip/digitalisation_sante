@@ -15,6 +15,43 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
+
+const endpoints = {
+  structureAPI: '/structures',
+  propositionAPI: '/propositions',
+  arbitrageAPI: '/arbitrage',
+  dashboardAPI: '/dashboard/stats',
+  axeAPI: '/axes',
+  programmeAPI: '/programmes',
+  projectAPI: '/projets',
+  reportAPI: '/report',
+
+
+
+};
+
+// Dynamically build the API objects
+const apiObjects = Object.fromEntries(
+  Object.entries(endpoints).map(([name, path]) => [
+    name,
+    {
+      list: async () => {
+        const res = await API.get(path);
+        return res.data;
+      },
+    },
+  ])
+);
+
+// Destructure and export
+export const { structureAPI, propositionAPI, arbitrageAPI, 
+  dashboardAPI, axeAPI, programmeAPI, projetAPI, reportAPI
+
+
+ } = apiObjects;
+
+
+
 /* =========================
    LOGICIELS
 ========================= */
@@ -52,23 +89,126 @@ export const getICS = () =>
    DASHBOARD
 ========================= */
 
-export const dashboardAPI = {
-  stats: async () => {
-    const res = await API.get('/dashboard/stats');
-    return res.data;
-  }
-};
+// export const dashboardAPI = {
+//   stats: async () => {
+//     const res = await API.get('/dashboard/stats');
+//     return res.data;
+//   }
+// };
 
 
 /* =========================
    AXES STRATEGIQUES
 ========================= */
+// export const axeAPI = {
+//   list: async () => {
+//     const res = await API.get('/axes');
+//     return res.data;
+//   }
+// };
 
-export const axeAPI = {
-  list: async () => {
-    const res = await API.get('/axes');
-    return res.data;
-  }
-};
+
+// export const programmeAPI = {
+//   list: async () => {
+//     const res = await API.get('/programmes');
+//     return res.data;
+//   }
+// };
+// export const structureAPI = {
+//   list: async () => {
+//     const res = await API.get('/structures');
+//     return res.data;
+//   }
+// };
+// export const propositionAPI = {
+//   list: async () => {
+//     const res = await API.get('/propositions');
+//     return res.data;
+//   }
+// };
+// export const arbitrageAPI = {
+//   list: async () => {
+//     const res = await API.get('/arbitrage');
+//     return res.data;
+//   }
+// };
+// export const structureAPI = {
+//   list: async () => {
+//     const res = await API.get('/structures');
+//     return res.data;
+//   }
+// };
+
+// export const propositionAPI = {
+//   list: async () => {
+//     const res = await API.get('/propositions');
+//     return res.data;
+//   }
+// };
+// export const arbitrageAPI = {
+//   list: async () => {
+//     const res = await API.get('/arbitrage');
+//     return res.data;
+//   }
+// };
+// export const structureAPI = {
+//   list: async () => {
+//     const res = await API.get('/structures');
+//     return res.data;
+//   }
+// };
+// export const propositionAPI = {
+//   list: async () => {
+//     const res = await API.get('/propositions');
+//     return res.data;
+//   }
+// };
+// export const arbitrageAPI = {
+//   list: async () => {
+//     const res = await API.get('/arbitrage');
+//     return res.data;
+//   }
+// }; export const structureAPI = {
+//   list: async () => {
+//     const res = await API.get('/structures');
+//     return res.data;
+//   }
+// };
+// export const propositionAPI = {
+//   list: async () => {
+//     const res = await API.get('/propositions');
+//     return res.data;
+//   }
+// };
+// export const arbitrageAPI = {
+//   list: async () => {
+//     const res = await API.get('/arbitrage');
+//     return res.data;
+//   }
+// }; export const structureAPI = {
+//   list: async () => {
+//     const res = await API.get('/structures');
+//     return res.data;
+//   }
+// };
+// export const propositionAPI = {
+//   list: async () => {
+//     const res = await API.get('/propositions');
+//     return res.data;
+//   }
+// };
+// export const arbitrageAPI = {
+//   list: async () => {
+//     const res = await API.get('/arbitrage');
+//     return res.data;
+//   }
+// };
+// export const projetAPI = {
+//   list: async () => {
+//     const res = await API.get('/projets');
+//     return res.data;
+//   }
+// };
+
 
 export default API;

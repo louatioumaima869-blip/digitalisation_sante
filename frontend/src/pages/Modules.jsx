@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import api from '../services/api'
+import api from '../pages/services/api'
 import { useAuth } from '../context/AuthContext'
 
 const EMPTY = { codeModule:'', libelle:'', description:'', logicielParent:'', statut:'actif', fonctionnalites:'' }

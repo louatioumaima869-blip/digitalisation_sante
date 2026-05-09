@@ -4,7 +4,7 @@ import { reportAPI, programmeAPI } from './services/api';
 import toast from 'react-hot-toast';
 import { RefreshCw } from 'lucide-react';
 
-export function ReportPage() {
+export  default function ReportPage() {
   const qc = useQueryClient();
   const [ancienProg, setAncienProg] = useState('');
   const [nouveauProg, setNouveauProg] = useState('');

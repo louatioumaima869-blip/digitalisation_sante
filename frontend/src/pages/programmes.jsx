@@ -8,7 +8,7 @@ import { CalendarDays, Plus, CheckCircle, ChevronDown, ChevronUp, Wallet } from 
 
 const STATUT_COLOR = { EN_CONSTRUCTION:'bg-slate-100 text-slate-600', EN_PREPARATION:'bg-blue-100 text-blue-700', VALIDE:'bg-green-100 text-green-700', EN_COURS:'bg-violet-100 text-violet-700', CLOS:'bg-gray-100 text-gray-500' };
 
-export function ProgrammesPage() {
+export  default function ProgrammesPage() {
   const { isDirecteur } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();

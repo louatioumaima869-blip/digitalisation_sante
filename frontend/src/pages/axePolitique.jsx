@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Target, Plus, Trash2, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
+
 function AxeModal({ initial, onClose, onSave }) {
   const anneeCourante = new Date().getFullYear();
   const [form, setForm] = useState({
@@ -71,7 +72,7 @@ function AxeModal({ initial, onClose, onSave }) {
   );
 }
 
-export function AxesPolitiquesPage() {
+export default function AxesPolitiquesPage() {
   const { isDirecteur } = useAuth();
   const qc = useQueryClient();
   const [modal, setModal] = useState(false);
