@@ -1,198 +1,98 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { propositionAPI, structureAPI } from './services/api';
+import { useAuth } from '../context/authContext';
+import toast from 'react-hot-toast';
+import { Plus, Pencil, Trash2, Lock, FileText } from 'lucide-react';
 
-const STATUT_BADGE = {
-  SOUMIS: 'badge-soumis', APPROUVE: 'badge-approuve',
-  REJETE: 'badge-rejete', EN_ETUDE: 'badge-en_etude',
-};
+const APPS = ['DMI','RIS','SOINS_ADMISSION','LAB_SANTELAB','FINANCE','COMPTABILITE','BIOMED','PERSONNEL','URGENCES','BLOC_OPERATOIRE','RDV','ADMISSION','FACTURE','ACHAT','STOCK_MAGASIN'];
+const STATUT_STYLE = { SOUMIS:'bg-blue-100 text-blue-700', EN_ETUDE:'bg-amber-100 text-amber-700', APPROUVE:'bg-green-100 text-green-700', REJETE:'bg-red-100 text-red-700' };
 
-const TYPE_BESOINS = ['Déploiement logiciel', 'Infrastructure', 'Formation', 'Acquisition matériel', 'Maintenance', 'Autre'];
+function Modal({ initial, onClose, onSave }) {
+  const [form, setForm] = useState({ titre: initial?.titre||'', description: initial?.description||'', typeProjet: initial?.typeProjet||'DMI', beneficesAttendus: initial?.beneficesAttendus||'', justification: initial?.justification||'' });
+  const s = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="px-6 py-4 border-b"><h2 className="text-lg font-semibold text-slate-800">{initial ? 'Modifier' : 'Nouvelle proposition'}</h2></div>
+        <div className="p-6 space-y-4">
+          {[['Titre *','titre','text'],['Bénéfices attendus *','beneficesAttendus','text'],['Justification','justification','text']].map(([label,key,type]) => (
+            <div key={key}>
+              <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>
+              <input value={form[key]} onChange={s(key)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+          ))}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Type Application *</label>
+            <select value={form.typeProjet} onChange={s('typeProjet')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              {APPS.map(a => <option key={a} value={a}>{a.replace(/_/g,' ')}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Description *</label>
+            <textarea value={form.description} onChange={s('description')} rows={3} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none" />
+          </div>
+        </div>
+        <div className="px-6 py-4 border-t flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Annuler</button>
+          <button onClick={() => { if (form.titre && form.description) onSave(form); }} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            {initial ? 'Enregistrer' : 'Soumettre'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-export default function Propositions() {
+export function PropositionsPage() {
   const { user } = useAuth();
-  const [propositions, setPropositions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editItem, setEditItem] = useState(null);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
-  const [form, setForm] = useState({ titre: '', description: '', typeBesoin: '', structuresImpliquees: '', avantagesEscomptes: '' });
-
-  const canCreate = ['CORRESPONDANT_INFORMATIQUE', 'ADMINISTRATEUR_CENTRAL'].includes(user?.role);
-
-  const fetchData = () => {
-    setLoading(true);
-    axios.get('/api/propositions').then(r => setPropositions(r.data)).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { fetchData(); }, []);
-
-  const openCreate = () => {
-    setEditItem(null);
-    setForm({ titre: '', description: '', typeBesoin: '', structuresImpliquees: '', avantagesEscomptes: '' });
-    setError('');
-    setShowModal(true);
-  };
-
-  const openEdit = (p) => {
-    setEditItem(p);
-    setForm({ titre: p.titre, description: p.description, typeBesoin: p.typeBesoin, structuresImpliquees: p.structuresImpliquees || '', avantagesEscomptes: p.avantagesEscomptes || '' });
-    setError('');
-    setShowModal(true);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    try {
-      if (editItem) {
-        await axios.put(`/api/propositions/${editItem.id}`, form);
-        setSuccess('Proposition modifiée avec succès');
-      } else {
-        await axios.post('/api/propositions', form);
-        setSuccess('Proposition créée avec succès');
-      }
-      setShowModal(false);
-      fetchData();
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Erreur');
-    }
-  };
-
-  const handleDelete = async (id) => {
-    try {
-      await axios.delete(`/api/propositions/${id}`);
-      setDeleteConfirm(null);
-      setSuccess('Proposition supprimée');
-      fetchData();
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Erreur suppression');
-      setDeleteConfirm(null);
-    }
-  };
-
-  const isReadOnly = (p) => p.statut !== 'SOUMIS' || p.auteurId !== user?.id;
+  const qc = useQueryClient();
+  const [modal, setModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const { data: props = [], isLoading } = useQuery({ queryKey: ['propositions'], queryFn: () => propositionAPI.list() });
+  const createMut = useMutation({ mutationFn: d => propositionAPI.create(d), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Proposition soumise'); setModal(false); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
+  const updateMut = useMutation({ mutationFn: ({id,d}) => propositionAPI.update(id,d), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Mise à jour'); setEditing(null); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
+  const deleteMut = useMutation({ mutationFn: id => propositionAPI.delete(id), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Supprimée'); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Propositions de besoins</h1>
-          <p>UC-A1 — Saisir et gérer les propositions</p>
-        </div>
-        {canCreate && <button className="btn btn-primary" onClick={openCreate}>＋ Nouvelle proposition</button>}
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div><h1 className="text-2xl font-bold text-slate-800">Propositions</h1><p className="text-sm text-slate-500">{props.length} proposition(s)</p></div>
+        <button onClick={() => { setEditing(null); setModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"><Plus size={16}/>Nouveau</button>
       </div>
-
-      {success && <div className="alert alert-success">✅ {success}</div>}
-      {error && !showModal && <div className="alert alert-error">⚠️ {error}</div>}
-
-      <div className="card">
-        {loading ? <div className="spinner" /> : propositions.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-state-icon">📝</div>
-            <p>Aucune proposition trouvée</p>
-          </div>
-        ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th><th>Titre</th><th>Type de besoin</th><th>Auteur</th><th>Statut</th><th>Date</th><th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {propositions.map(p => (
-                  <tr key={p.id}>
-                    <td className="text-muted text-sm">{p.id}</td>
-                    <td>
-                      <div style={{ fontWeight: 500 }}>{p.titre}</div>
-                      <div className="text-sm text-muted">{p.description?.substring(0, 60)}...</div>
-                    </td>
-                    <td className="text-sm">{p.typeBesoin}</td>
-                    <td className="text-sm">{p.auteur?.prenom} {p.auteur?.nom}</td>
-                    <td><span className={`badge ${STATUT_BADGE[p.statut]}`}>{p.statut}</span></td>
-                    <td className="text-sm text-muted">{new Date(p.dateCreation).toLocaleDateString('fr-FR')}</td>
-                    <td>
-                      <div className="flex gap-2">
-                        {!isReadOnly(p) && (
-                          <>
-                            <button className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>✏️</button>
-                            <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm(p)}>🗑️</button>
-                          </>
-                        )}
-                        {isReadOnly(p) && <span className="text-sm text-muted">Lecture seule</span>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Modal Création/Édition */}
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <div className="modal-title">{editItem ? '✏️ Modifier la proposition' : '➕ Nouvelle proposition'}</div>
-              <button className="modal-close" onClick={() => setShowModal(false)}>×</button>
+      {isLoading ? <p className="text-slate-400">Chargement…</p> : (
+        <div className="space-y-3">
+          {props.map(p => (
+            <div key={p.id} className="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="font-semibold text-slate-800">{p.titre}</h3>
+                    {p.verrouille && <Lock size={14} className="text-slate-400"/>}
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUT_STYLE[p.statut]}`}>{p.statut}</span>
+                  </div>
+                  <p className="text-sm text-slate-500 mb-2 line-clamp-2">{p.description}</p>
+                  <div className="flex flex-wrap gap-2 text-xs text-slate-400">
+                    <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded">{p.typeProjet?.replace(/_/g,' ')}</span>
+                    {p.structure && <span>🏥 {p.structure.nom}</span>}
+                    {p.axe && <span className="text-blue-600">Axe: {p.axe.titre}</span>}
+                    {p.arbitrage?.priorite && <span className={`px-2 py-0.5 rounded ${p.arbitrage.priorite==='ELEVEE'?'bg-red-100 text-red-600':p.arbitrage.priorite==='MOYENNE'?'bg-amber-100 text-amber-600':'bg-slate-100 text-slate-500'}`}>Priorité {p.arbitrage.priorite}</span>}
+                    <span>{new Date(p.createdAt).toLocaleDateString('fr-TN')}</span>
+                  </div>
+                  {p.beneficesAttendus && <p className="text-xs text-green-600 mt-1">✓ {p.beneficesAttendus}</p>}
+                </div>
+                {p.auteurId === user?.id && !p.verrouille && (
+                  <div className="flex gap-1">
+                    <button onClick={() => { setEditing(p); setModal(true); }} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil size={15}/></button>
+                    <button onClick={() => window.confirm('Supprimer ?') && deleteMut.mutate(p.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={15}/></button>
+                  </div>
+                )}
+              </div>
             </div>
-            {error && <div className="alert alert-error">⚠️ {error}</div>}
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label">Titre *</label>
-                <input className="form-control" value={form.titre} onChange={e => setForm({ ...form, titre: e.target.value })} required placeholder="Titre de la proposition" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Type de besoin *</label>
-                <select className="form-control" value={form.typeBesoin} onChange={e => setForm({ ...form, typeBesoin: e.target.value })} required>
-                  <option value="">— Sélectionner —</option>
-                  {TYPE_BESOINS.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Description *</label>
-                <textarea className="form-control" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} required placeholder="Description détaillée du besoin" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Structures impliquées</label>
-                <input className="form-control" value={form.structuresImpliquees} onChange={e => setForm({ ...form, structuresImpliquees: e.target.value })} placeholder="Ex: HR BEJA, HC MAKTHAR" />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Avantages escomptés</label>
-                <textarea className="form-control" value={form.avantagesEscomptes} onChange={e => setForm({ ...form, avantagesEscomptes: e.target.value })} placeholder="Bénéfices attendus" />
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Annuler</button>
-                <button type="submit" className="btn btn-primary">{editItem ? '💾 Modifier' : '✅ Soumettre'}</button>
-              </div>
-            </form>
-          </div>
+          ))}
         </div>
       )}
-
-      {/* Confirmation Suppression */}
-      {deleteConfirm && (
-        <div className="modal-overlay">
-          <div className="modal" style={{ maxWidth: 420 }}>
-            <div className="modal-header">
-              <div className="modal-title">🗑️ Confirmer la suppression</div>
-            </div>
-            <p>Voulez-vous vraiment supprimer la proposition <strong>"{deleteConfirm.titre}"</strong> ?</p>
-            <p className="text-sm text-muted mt-1">Cette action est irréversible.</p>
-            <div className="modal-footer">
-              <button className="btn btn-secondary" onClick={() => setDeleteConfirm(null)}>Annuler</button>
-              <button className="btn btn-danger" onClick={() => handleDelete(deleteConfirm.id)}>🗑️ Supprimer</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {(modal||editing) && <Modal initial={editing} onClose={() => { setModal(false); setEditing(null); }} onSave={d => editing ? updateMut.mutate({id:editing.id,d}) : createMut.mutate(d)} />}
     </div>
   );
 }

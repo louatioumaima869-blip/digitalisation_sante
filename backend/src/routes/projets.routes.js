@@ -1,13 +1,47 @@
-const express     = require('express');
-const router      = express.Router();
-const projetCtrl  = require('../controllers/projets.controller');
-const { authenticate } = require('../middleware/auth.middleware');
+const router = require('express').Router();
+const ctrl = require('../controllers/projets.controller');
+const { authorize : authMiddleware } = require('../middleware/auth.middleware');
+const{ roleMiddleware } = require('../middleware/role.middleware');
 
-router.get('/',    authenticate, projetCtrl.getAll);
-router.get('/:id', authenticate, projetCtrl.getOne);
+// ==============================
+// GET PROJETS BY PROGRAMME
+// ==============================
+router.get(
+  '/:programmeId/projets',
+  authMiddleware,
+  ctrl.getProjetsByProgramme
+);
 
-router.put('/:id/statut',       authenticate, projetCtrl.changeStatut);
-router.put('/:id/budget',       authenticate, projetCtrl.setBudget);
-router.post('/:id/dependances', authenticate, projetCtrl.addDependance);
+
+// ==============================
+// ADD PROJET (BESOIN)
+// ==============================
+router.post(
+  '/:programmeId/projets',
+  authMiddleware,
+  roleMiddleware('Administrateur Central', 'Gestionnaire Programme'),
+  ctrl.ajouterBesoin
+);
+
+
+// ==============================
+// REMOVE PROJET
+// ==============================
+router.delete(
+  '/projets/:projetId',
+  authMiddleware,
+  roleMiddleware('Administrateur Central', 'Gestionnaire Programme'),
+  ctrl.retirerProjet
+);
+
+
+// ==============================
+// UPDATE PROJET STATUT
+// ==============================
+router.patch(
+  '/projets/:projetId/statut',
+  authMiddleware,
+  ctrl.updateStatutProjet
+);
 
 module.exports = router;

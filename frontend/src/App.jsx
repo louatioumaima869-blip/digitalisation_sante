@@ -13,7 +13,27 @@ import Projets from './pages/projets.jsx';
 import Structures from './pages/structures.jsx';
 import ChaineCritique from './pages/ChaineCritique.jsx';
 import Users from './pages/users.jsx';
+import Budget from './pages/budget.jsx';
 import Register from './pages/register.jsx';
+import Report from './pages/report.jsx';
+import Dependance from './pages/dependance.jsx';
+import notification from './pages/notification.jsx';
+//import LogicielList from './components/LogicielList';
+//import LogicielForm from './components/LogicielForm';
+
+function App() {
+    const [refresh, setRefresh] = useState(false);
+
+    return (
+        <div>
+            <h1>Module 3 - Gestion des Référentiels</h1>
+            {/* <LogicielForm onAdded={() => setRefresh(!refresh)} />
+            <LogicielList key={refresh} /> */}
+        </div>
+    );
+}
+
+
 
 
 const ProtectedRoute = ({ children }) => {
@@ -21,7 +41,17 @@ const ProtectedRoute = ({ children }) => {
   if (loading) return <div className="spinner" style={{ marginTop: 80 }} />;
   return user ? children : <Navigate to="/login" replace />;
 };
+function App() {
+    const [refresh, setRefresh] = useState(false);
 
+    return (
+        <div>
+            <h1>Module 3 - Gestion des Référentiels</h1>
+            <LogicielForm onAdded={() => setRefresh(!refresh)} />
+            <LogicielList key={refresh} />
+        </div>
+    );
+}
 export default function App() {
   return (
     <AuthProvider>
@@ -40,6 +70,12 @@ export default function App() {
             <Route path="structures" element={<Structures />} />
             <Route path="chaine-critique" element={<ChaineCritique />} />
             <Route path="users" element={<Users />} />
+            <Route path="budget" element={<Budget />} />
+            {/* <Route path="notification" element={<Users />} /> */}
+            <Route path="report" element={<Report />} />
+            <Route path="dependance" element={<Dependance />} />
+            <Route path="logiciels" element={<logiciels />} />
+            <Route path="Modules" element={<Modules />} />
           </Route>
         </Routes>
       </BrowserRouter>

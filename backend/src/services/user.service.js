@@ -6,10 +6,10 @@ const ROLES_VALIDES = [
   'DECIDEUR',
   'ADMINISTRATEUR_CENTRAL',
   'COORDINATEUR_REGIONAL',
-  'RESPONSABLE_CIMS',
+  'RESPONSABLE_MISSION',
   'CHEF_DE_PROJET',
-  'gestionnaire_financiére',
-  'gestionnaire_de_programme',
+  'GESTIONNAIRE_DE_PROGRAMME',
+  'GESTIONNAIRE_FIANACIERE',
 ];
 
 /**

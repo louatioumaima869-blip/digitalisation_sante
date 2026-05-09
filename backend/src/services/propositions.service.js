@@ -1,71 +1,85 @@
-// src/services/propositions.service.js
+// backend/src/services/proposition.service.js — UC-A1 corrigé
+const prisma = require('../prisma');
 
-let propositions = [];
-let idCounter = 1;
+async function getAll(userId, role, filtreStatut) {
+  const where = { archivee: false };
+  if (role === 'CHEF_PROJET' || role === 'TECHNICIEN') where.auteurId = userId;
+  if (filtreStatut) where.statut = filtreStatut;
+  return prisma.proposition.findMany({
+    where,
+    include: {
+      auteur:    { select: { nom: true, prenom: true, email: true } },
+      structure: { select: { nom: true, type: true } },
+      service:   { select: { nom: true } },
+      unite:     { select: { nom: true } },
+      programme: { select: { annee: true, libelle: true } },
+      axe:       { select: { titre: true } },
+      arbitrage: { select: { decision: true, commentaire: true, priorite: true, dateDecision: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+}
 
-const getAll = async (role, userId) => {
-  if (role === 'admin') return propositions;
-  return propositions.filter(p => p.auteurId === userId);
-};
+async function getById(id) {
+  const prop = await prisma.proposition.findUnique({
+    where: { id },
+    include: {
+      auteur: { select: { nom: true, prenom: true } },
+      structure: true, service: true, unite: true,
+      arbitrage: true, programme: true, axe: true,
+      logsStatut: { include: { arbitre: { select: { nom: true, prenom: true } } }, orderBy: { horodatage: 'desc' } },
+    },
+  });
+  if (!prop) throw { status: 404, message: 'Proposition introuvable' };
+  return prop;
+}
 
-const getOne = async (id) => {
-  const proposition = propositions.find(p => p.id === id);
-  if (!proposition) {
-    const err = new Error('Proposition non trouvée');
-    err.statusCode = 404;
-    throw err;
-  }
-  return proposition;
-};
+async function create(data, auteurId) {
+  const { titre, description, typeProjet, beneficesAttendus, justification, structureId, serviceId, uniteId, programmeId } = data;
+  if (!titre || !description || !typeProjet) throw { status: 400, message: 'Titre, description et type requis' };
+  return prisma.proposition.create({
+    data: {
+      titre, description, typeProjet,
+      beneficesAttendus: beneficesAttendus || null,
+      justification: justification || null,
+      statut: 'SOUMIS',
+      auteurId,
+      structureId:  structureId  || null,
+      serviceId:    serviceId    || null,
+      uniteId:      uniteId      || null,
+      programmeId:  programmeId  || null,
+    },
+  });
+}
 
-const create = async (data) => {
-  const newProp = {
-    id: idCounter++,
-    ...data,
-  };
-  propositions.push(newProp);
-  return newProp;
-};
+async function update(id, data, userId) {
+  const existing = await prisma.proposition.findUnique({ where: { id } });
+  if (!existing) throw { status: 404, message: 'Proposition introuvable' };
+  if (existing.auteurId !== userId) throw { status: 403, message: "Modification réservée à l'auteur" };
+  // UC-A1 E1 : seul statut SOUMIS permet la modification
+  if (existing.statut !== 'SOUMIS') throw { status: 400, message: "Action impossible : Cette proposition est déjà en cours de traitement par le niveau central." };
+  return prisma.proposition.update({
+    where: { id },
+    data: {
+      titre:             data.titre             || existing.titre,
+      description:       data.description       || existing.description,
+      beneficesAttendus: data.beneficesAttendus  ?? existing.beneficesAttendus,
+      justification:     data.justification      ?? existing.justification,
+      structureId:       data.structureId        ?? existing.structureId,
+      serviceId:         data.serviceId          ?? existing.serviceId,
+      uniteId:           data.uniteId            ?? existing.uniteId,
+    },
+  });
+}
 
-const update = async (id, userId, data) => {
-  const index = propositions.findIndex(p => p.id === id);
-  if (index === -1) {
-    const err = new Error('Proposition non trouvée');
-    err.statusCode = 404;
-    throw err;
-  }
+async function remove(id, userId) {
+  const existing = await prisma.proposition.findUnique({ where: { id } });
+  if (!existing) throw { status: 404, message: 'Proposition introuvable' };
+  if (existing.auteurId !== userId) throw { status: 403, message: "Suppression réservée à l'auteur" };
+  // UC-A1 E1 : seul statut SOUMIS permet la suppression
+  if (existing.statut !== 'SOUMIS') throw { status: 400, message: "Action impossible : Cette proposition est déjà en cours de traitement par le niveau central." };
+  // UC-A1 A2 : suppression logique
+  await prisma.proposition.update({ where: { id }, data: { archivee: true } });
+}
 
-  if (propositions[index].auteurId !== userId) {
-    const err = new Error('Non autorisé');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  propositions[index] = { ...propositions[index], ...data };
-  return propositions[index];
-};
-
-const remove = async (id, userId) => {
-  const index = propositions.findIndex(p => p.id === id);
-  if (index === -1) {
-    const err = new Error('Proposition non trouvée');
-    err.statusCode = 404;
-    throw err;
-  }
-
-  if (propositions[index].auteurId !== userId) {
-    const err = new Error('Non autorisé');
-    err.statusCode = 403;
-    throw err;
-  }
-
-  propositions.splice(index, 1);
-};
-
-module.exports = {
-  getAll,
-  getOne,
-  create,
-  update,
-  remove,
-};
+module.exports = { getAll, getById, create, update, remove };

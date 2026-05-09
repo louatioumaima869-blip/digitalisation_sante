@@ -1,21 +1,42 @@
-// src/routes/propositions.routes.js
+const { Router } = require('express');
+const { authenticate } = require('../middleware/auth.middleware');
+const C = require('../controllers/propositions.controller');
 
-const express = require('express');
-const router = express.Router();
-const controller = require('../controllers/propositions.controller');
+const r = Router();
 
-// fake middleware (باش ما يطيحش req.user)
-const fakeAuth = (req, res, next) => {
-  req.user = { id: 1, role: 'user' };
-  next();
-};
+// ==============================
+// GLOBAL AUTH
+// ==============================
+r.use(authenticate);
 
-router.use(fakeAuth);
 
-router.get('/', controller.getAll);
-router.get('/:id', controller.getOne);
-router.post('/', controller.create);
-router.put('/:id', controller.update);
-router.delete('/:id', controller.remove);
+// ==============================
+// LIST PROPOSITIONS
+// ==============================
+r.get('/', C.listPropositions);
 
-module.exports = router;
+
+// ==============================
+// CREATE PROPOSITION
+// ==============================
+r.post('/', C.createProposition);
+
+
+// ==============================
+// GET PROPOSITION BY ID
+// ==============================
+r.get('/:id', C.getProposition);
+
+
+// ==============================
+// UPDATE PROPOSITION
+// ==============================
+r.put('/:id', C.updateProposition);
+
+
+// ==============================
+// DELETE PROPOSITION
+// ==============================
+r.delete('/:id', C.deleteProposition);
+
+module.exports = r;

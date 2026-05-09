@@ -8,9 +8,9 @@ const ROLES = [
   { value: 'ADMINISTRATEUR_CENTRAL', label: 'Administrateur Central' },
   { value: 'CHEF_DE_PROJET', label: 'Chef de Projet' },
   { value: 'COORDINATEUR_REGIONAL', label: 'Coordinateur Régional' },
-  { value: 'RESPONSABLE_mission', label: 'Responsable mission' },
-  { value: 'gestionnaire_financier', label: 'gestionnaire_financiere' },
-  { value: 'gestionnaire_de_programme', label: 'gestionnaire_de_programme' },
+  { value: 'RESPONSABLE_mission', label: 'Responsable MISSION' },
+  { value: 'GESTIONNAIRE_FINANCIERE', label: 'GESTIONNAIRE_FINANCIERE' },
+  { value: 'GESTIONNAIRE_DE_PROGRAMME', label: 'GESTIONNAIRE_DE_PROGRAMME' },
   
 ];
 

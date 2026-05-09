@@ -1,12 +1,10 @@
-const express        = require('express');
-const router         = express.Router();
-const arbitrageCtrl  = require('../controllers/arbitrage.controller');
+const { Router } = require('express');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
-
-const decideurOrAdmin = [authenticate, authorize('DECIDEUR', 'ADMINISTRATEUR_CENTRAL')];
-
-router.get('/propositions-soumises', ...decideurOrAdmin, arbitrageCtrl.getPropositionsSoumises);
-router.get('/',                      ...decideurOrAdmin, arbitrageCtrl.getAll);
-router.post('/',                     ...decideurOrAdmin, arbitrageCtrl.arbitrer);
-
-module.exports = router;
+const C = require('../controllers/arbitrage.controller');
+const r = Router();
+r.use(authenticate);
+r.get('/propositions',               authorize('ADMIN','DIRECTEUR'), C.listAArbitrer);
+r.get('/historique',                 authorize('ADMIN','DIRECTEUR'), C.historique);
+r.post('/:propositionId',            authorize('ADMIN','DIRECTEUR'), C.decider);
+r.put('/:propositionId/reviser',     authorize('ADMIN','DIRECTEUR'), C.reviser);
+module.exports = r;

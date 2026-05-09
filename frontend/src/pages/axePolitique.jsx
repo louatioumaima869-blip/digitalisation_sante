@@ -1,239 +1,153 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { axeAPI } from './services/api';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
+import { Target, Plus, Trash2, TrendingUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
-export default function axePolitique() {
-  const [axes, setAxes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+function AxeModal({ initial, onClose, onSave }) {
+  const anneeCourante = new Date().getFullYear();
   const [form, setForm] = useState({
-    nom: '', description: '', priorite: 1, documentsAssocies: '',
-    planification: { dureeAnnees: 3, niveauFinal: 100, annee1: 20, annee2: 60, annee3: 100, annee4: '', annee5: '' },
-    kpi: { nom: '', logicielAssocie: '', moduleLogiciel: '', typeIndicateur: 'Taux', mecanismeCalcul: '', mesure: 100 },
+    titre: initial?.titre || '',
+    description: initial?.description || '',
+    priorite: initial?.priorite || 1,
+    application: initial?.application || 'DMI',
+    moduleKPI: initial?.moduleKPI || '',
+    seuilFinal: initial?.seuilFinal || 1.0,
+    dureeAns: initial?.dureeAns || 3,
   });
-
-  const fetchData = () => {
-    setLoading(true);
-    axios.get('/api/axes').then(r => setAxes(r.data)).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { fetchData(); }, []);
-
-  const validateTrajectoire = () => {
-    const { dureeAnnees, niveauFinal, annee1, annee2, annee3, annee4, annee5 } = form.planification;
-    const vals = [annee1, annee2, annee3, annee4, annee5].slice(0, dureeAnnees).map(Number);
-    if (vals[vals.length - 1] !== Number(niveauFinal)) {
-      return `L'objectif de la dernière année (${vals[vals.length - 1]}%) doit égaler le niveau final (${niveauFinal}%)`;
-    }
-    return null;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    const trajErr = validateTrajectoire();
-    if (trajErr) return setError(trajErr);
-    try {
-      await axios.post('/api/axes', {
-        nom: form.nom,
-        description: form.description,
-        priorite: Number(form.priorite),
-        documentsAssocies: form.documentsAssocies,
-        planification: {
-          dureeAnnees: Number(form.planification.dureeAnnees),
-          niveauFinal: Number(form.planification.niveauFinal),
-          annee1: Number(form.planification.annee1),
-          annee2: Number(form.planification.annee2),
-          annee3: Number(form.planification.annee3),
-          annee4: form.planification.annee4 ? Number(form.planification.annee4) : undefined,
-          annee5: form.planification.annee5 ? Number(form.planification.annee5) : undefined,
-        },
-        kpi: form.kpi.nom ? { ...form.kpi, mesure: Number(form.kpi.mesure) } : undefined,
-      });
-      setSuccess('Axe politique créé avec succès');
-      setShowModal(false);
-      fetchData();
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Erreur');
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm('Supprimer cet axe politique ?')) return;
-    try {
-      await axios.delete(`/api/axes/${id}`);
-      setSuccess('Axe supprimé');
-      fetchData();
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Erreur suppression');
-    }
-  };
-
-  const setPlan = (field, val) => setForm(f => ({ ...f, planification: { ...f.planification, [field]: val } }));
-  const setKpi = (field, val) => setForm(f => ({ ...f, kpi: { ...f.kpi, [field]: val } }));
-
-  const duree = Number(form.planification.dureeAnnees);
+  const [trajectoires, setTraj] = useState(
+    initial?.trajectoires || Array.from({ length: 3 }, (_, i) => ({ annee: anneeCourante + i, valeurCible: 0 }))
+  );
+  const s = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Axes Politiques</h1>
-          <p>UC-A3 — Définir les axes stratégiques et trajectoires pluriannuelles</p>
-        </div>
-        <button className="btn btn-primary" onClick={() => { setError(''); setShowModal(true); }}>＋ Créer un axe</button>
-      </div>
-
-      {success && <div className="alert alert-success">✅ {success}</div>}
-      {error && !showModal && <div className="alert alert-error">⚠️ {error}</div>}
-
-      {loading ? <div className="spinner" /> : axes.length === 0 ? (
-        <div className="card"><div className="empty-state"><div className="empty-state-icon">🎯</div><p>Aucun axe politique défini</p></div></div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
-          {axes.map(axe => {
-            const plan = axe.planifications?.[0];
-            const annees = plan ? [plan.annee1, plan.annee2, plan.annee3, plan.annee4, plan.annee5].filter(Boolean) : [];
-            return (
-              <div className="card" key={axe.id} style={{ marginBottom: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{axe.nom}</div>
-                    <span className="badge badge-en_preparation" style={{ marginTop: 4 }}>Priorité {axe.priorite}</span>
-                  </div>
-                  <button className="btn btn-danger btn-sm" onClick={() => handleDelete(axe.id)}>🗑️</button>
-                </div>
-                <p className="text-sm text-muted" style={{ marginBottom: 12 }}>{axe.description}</p>
-
-                {plan && (
-                  <div style={{ background: '#f6f8fb', borderRadius: 7, padding: '10px 12px', marginBottom: 10 }}>
-                    <div className="text-sm font-bold" style={{ marginBottom: 8 }}>📈 Trajectoire {plan.dureeAnnees} ans → {plan.niveauFinal}%</div>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {annees.map((val, i) => (
-                        <div key={i} style={{ flex: 1, textAlign: 'center' }}>
-                          <div className="progress-bar" style={{ marginBottom: 3 }}>
-                            <div className="progress-fill" style={{ width: `${val}%` }} />
-                          </div>
-                          <div className="text-sm text-muted">A{i + 1}: {val}%</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {axe.kpis?.length > 0 && (
-                  <div className="text-sm">
-                    <span style={{ fontWeight: 600 }}>KPIs: </span>
-                    {axe.kpis.map(k => <span key={k.id} style={{ background: '#e3f2fd', color: '#1565c0', borderRadius: 4, padding: '2px 7px', marginRight: 4, fontSize: 11.5 }}>{k.nom}</span>)}
-                  </div>
-                )}
-
-                <div className="text-sm text-muted mt-2">
-                  {axe.projets?.length || 0} projets • {axe.kpis?.length || 0} KPIs
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal modal-lg" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <div className="modal-title">🎯 Créer un axe politique</div>
-              <button className="modal-close" onClick={() => setShowModal(false)}>×</button>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
+        <div className="px-6 py-4 border-b"><h2 className="text-lg font-semibold text-slate-800">{initial ? 'Modifier axe' : 'Nouvel axe politique'}</h2></div>
+        <div className="p-6 space-y-4">
+          <div><label className="block text-sm font-medium text-slate-700 mb-1">Titre *</label><input value={form.titre} onChange={s('titre')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"/></div>
+          <div><label className="block text-sm font-medium text-slate-700 mb-1">Description</label><textarea value={form.description} onChange={s('description')} rows={2} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"/></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><label className="block text-sm font-medium text-slate-700 mb-1">Application KPI</label>
+              <select value={form.application} onChange={s('application')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                {['DMI','RIS','LAB_SANTELAB','FINANCE','SOINS_ADMISSION','URGENCES','BIOMED'].map(a => <option key={a} value={a}>{a.replace(/_/g,' ')}</option>)}
+              </select>
             </div>
-            {error && <div className="alert alert-error">⚠️ {error}</div>}
-            <form onSubmit={handleSubmit}>
-              {/* Infos axe */}
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Nom de l'axe *</label>
-                  <input className="form-control" value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} required placeholder="Ex: Zéro Papier" />
+            <div><label className="block text-sm font-medium text-slate-700 mb-1">Module KPI</label><input value={form.moduleKPI} onChange={s('moduleKPI')} placeholder="ex: Prescription" className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"/></div>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div><label className="block text-sm font-medium text-slate-700 mb-1">Priorité (1-5)</label><input type="number" min={1} max={5} value={form.priorite} onChange={s('priorite')} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"/></div>
+            <div><label className="block text-sm font-medium text-slate-700 mb-1">Seuil final (%)</label><input type="number" min={0} max={100} value={Math.round(form.seuilFinal*100)} onChange={e => setForm(f => ({...f, seuilFinal: Number(e.target.value)/100}))} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"/></div>
+            <div><label className="block text-sm font-medium text-slate-700 mb-1">Durée (ans)</label>
+              <select value={form.dureeAns} onChange={e => { const n=Number(e.target.value); setForm(f=>({...f,dureeAns:n})); setTraj(Array.from({length:n},(_,i)=>({annee:anneeCourante+i,valeurCible:0}))); }} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <option value={3}>3 ans</option><option value={5}>5 ans</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Trajectoire annuelle (défalcation)</label>
+            <div className="space-y-2">
+              {trajectoires.map((t, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <span className="text-sm text-slate-600 w-14">{t.annee}</span>
+                  <input type="number" min={0} max={100} value={Math.round(t.valeurCible*100)}
+                    onChange={e => setTraj(tr => tr.map((x,j) => j===i ? {...x, valeurCible: Number(e.target.value)/100} : x))}
+                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"/>
+                  <span className="text-sm text-slate-400">%</span>
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Priorité stratégique *</label>
-                  <select className="form-control" value={form.priorite} onChange={e => setForm({ ...form, priorite: e.target.value })}>
-                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>Priorité {n}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Description *</label>
-                <textarea className="form-control" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} required />
-              </div>
-
-              {/* Trajectoire */}
-              <div style={{ background: '#f6f8fb', borderRadius: 8, padding: '14px 16px', marginBottom: 16 }}>
-                <div className="font-bold text-sm" style={{ marginBottom: 12 }}>📈 Trajectoire pluriannuelle</div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">Durée (3 à 5 ans) *</label>
-                    <select className="form-control" value={form.planification.dureeAnnees} onChange={e => setPlan('dureeAnnees', e.target.value)}>
-                      {[3, 4, 5].map(n => <option key={n} value={n}>{n} ans</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Niveau final (%) *</label>
-                    <input type="number" className="form-control" value={form.planification.niveauFinal} onChange={e => setPlan('niveauFinal', e.target.value)} min="1" max="100" />
-                  </div>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${duree}, 1fr)`, gap: 10 }}>
-                  {['annee1', 'annee2', 'annee3', 'annee4', 'annee5'].slice(0, duree).map((field, i) => (
-                    <div className="form-group" key={field}>
-                      <label className="form-label">Année {i + 1} (%)</label>
-                      <input type="number" className="form-control" value={form.planification[field]}
-                        onChange={e => setPlan(field, e.target.value)} min="0" max="100" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* KPI */}
-              <div style={{ background: '#f0f4ff', borderRadius: 8, padding: '14px 16px', marginBottom: 16 }}>
-                <div className="font-bold text-sm" style={{ marginBottom: 12 }}>📊 KPI (optionnel)</div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">Nom du KPI</label>
-                    <input className="form-control" value={form.kpi.nom} onChange={e => setKpi('nom', e.target.value)} placeholder="Ex: Taux déploiement DMI" />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Type indicateur</label>
-                    <select className="form-control" value={form.kpi.typeIndicateur} onChange={e => setKpi('typeIndicateur', e.target.value)}>
-                      {['Taux', 'Couverture', 'Nombre', 'Pourcentage'].map(t => <option key={t}>{t}</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label">Logiciel associé</label>
-                    <input className="form-control" value={form.kpi.logicielAssocie} onChange={e => setKpi('logicielAssocie', e.target.value)} placeholder="Ex: DMI, Lab_Santelab" />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">Module logiciel</label>
-                    <input className="form-control" value={form.kpi.moduleLogiciel} onChange={e => setKpi('moduleLogiciel', e.target.value)} placeholder="Ex: Dossier Patient" />
-                  </div>
-                </div>
-                {form.kpi.nom && (
-                  <div className="form-group">
-                    <label className="form-label">Mécanisme de calcul</label>
-                    <input className="form-control" value={form.kpi.mecanismeCalcul} onChange={e => setKpi('mecanismeCalcul', e.target.value)} placeholder="Ex: Structures déployées / Total" />
-                  </div>
-                )}
-              </div>
-
-              <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Annuler</button>
-                <button type="submit" className="btn btn-primary">✅ Créer l'axe</button>
-              </div>
-            </form>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 mt-2">La dernière valeur doit atteindre le seuil final ({Math.round(form.seuilFinal*100)}%)</p>
           </div>
         </div>
+        <div className="px-6 py-4 border-t flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Annuler</button>
+          <button onClick={() => form.titre && onSave({ ...form, trajectoires })} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AxesPolitiquesPage() {
+  const { isDirecteur } = useAuth();
+  const qc = useQueryClient();
+  const [modal, setModal] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+  const { data: axes = [], isLoading } = useQuery({ queryKey: ['axes'], queryFn: axeAPI.list });
+  const createMut = useMutation({ mutationFn: axeAPI.create, onSuccess: () => { qc.invalidateQueries(['axes']); toast.success('Axe créé'); setModal(false); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
+  const updateMut = useMutation({ mutationFn: ({id,d}) => axeAPI.update(id,d), onSuccess: () => { qc.invalidateQueries(['axes']); toast.success('Mis à jour'); setEditing(null); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
+  const deleteMut = useMutation({ mutationFn: axeAPI.delete, onSuccess: () => { qc.invalidateQueries(['axes']); toast.success('Axe désactivé'); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
+
+  return (
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div><h1 className="text-2xl font-bold text-slate-800">Axes Politiques</h1><p className="text-sm text-slate-500">Planification pluriannuelle — IPA & ICS</p></div>
+        {isDirecteur && <button onClick={() => { setEditing(null); setModal(true); }} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"><Plus size={16}/>Nouvel axe</button>}
+      </div>
+      {isLoading ? <p className="text-slate-400">Chargement…</p> : (
+        <div className="space-y-4">
+          {axes.map(axe => (
+            <div key={axe.id} className="bg-white rounded-xl border border-slate-100 shadow-sm">
+              <div className="p-5 flex items-center justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-1">
+                    <Target size={18} className="text-blue-500"/>
+                    <h3 className="font-semibold text-slate-800">{axe.titre}</h3>
+                    <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded">Priorité {axe.priorite}</span>
+                    {axe.verrouilleCible && <span className="text-xs bg-amber-50 text-amber-600 px-2 py-0.5 rounded">Verrouillé</span>}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs text-slate-500">
+                    {axe.application && <span>KPI: {axe.application?.replace(/_/g,' ')}{axe.moduleKPI ? ` / ${axe.moduleKPI}` : ''}</span>}
+                    <span>Seuil final: {Math.round(axe.seuilFinal*100)}%</span>
+                    <span>{axe.dureeAns} ans</span>
+                    <span>{axe._count?.projets || 0} projets</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {isDirecteur && <>
+                    <button onClick={() => { setEditing(axe); setModal(true); }} className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg text-xs">Modifier</button>
+                    <button onClick={() => window.confirm('Désactiver ?') && deleteMut.mutate(axe.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><Trash2 size={15}/></button>
+                  </>}
+                  <button onClick={() => setExpanded(expanded===axe.id ? null : axe.id)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg">
+                    {expanded===axe.id ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+                  </button>
+                </div>
+              </div>
+              {expanded===axe.id && axe.trajectoires?.length > 0 && (
+                <div className="border-t border-slate-100 p-5">
+                  <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wide mb-3 flex items-center gap-1.5"><TrendingUp size={13}/>Trajectoire — Prévu vs Réel</h4>
+                  <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={axe.trajectoires} margin={{ left: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9"/>
+                      <XAxis dataKey="annee" tick={{ fontSize: 11 }}/>
+                      <YAxis tickFormatter={v => `${Math.round(v*100)}%`} tick={{ fontSize: 11 }}/>
+                      <Tooltip formatter={v => `${Math.round(v*100)}%`}/>
+                      <Line type="monotone" dataKey="valeurCible" name="Cible" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" dot={true}/>
+                      <Line type="monotone" dataKey="valeurReelle" name="Réel" stroke="#22c55e" strokeWidth={2} dot={true} connectNulls={false}/>
+                    </LineChart>
+                  </ResponsiveContainer>
+                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {axe.trajectoires.map(t => (
+                      <div key={t.annee} className="bg-slate-50 rounded-lg p-2 text-center">
+                        <p className="text-xs font-bold text-slate-700">{t.annee}</p>
+                        <p className="text-sm font-bold text-blue-600">{Math.round(t.valeurCible*100)}%</p>
+                        {t.valeurReelle !== null && t.valeurReelle !== undefined && (
+                          <p className={`text-xs font-medium ${t.valeurReelle >= t.valeurCible ? 'text-green-600' : 'text-red-500'}`}>{Math.round(t.valeurReelle*100)}% réel</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       )}
+      {(modal||editing) && <AxeModal initial={editing} onClose={() => { setModal(false); setEditing(null); }} onSave={d => editing ? updateMut.mutate({id:editing.id,d}) : createMut.mutate(d)} />}
     </div>
   );
 }

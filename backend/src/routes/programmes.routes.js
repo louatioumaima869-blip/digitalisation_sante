@@ -1,35 +1,69 @@
-const express      = require('express');
-const router       = express.Router();
-const progCtrl     = require('../controllers/programmes.controller');
-const { authenticate, authorize } = require('../middleware/auth.middleware');
+const router = require('express').Router();
+const ctrl = require('../controllers/programmes.controller');
+const { authorize : authMiddleware } = require('../middleware/auth.middleware');
+const { roleMiddleware } = require('../middleware/role.middleware')
 
-// Static routes MUST come before /:id to avoid conflicts
-router.get('/besoins-disponibles', authenticate, progCtrl.getBesoinsDisponibles);
-router.get('/reliquats/:id',       authenticate, progCtrl.getReliquats);
 
-router.get('/',    authenticate, progCtrl.getAll);
-router.get('/:id', authenticate, progCtrl.getOne);
-
-router.post('/',
-  authenticate,
-  authorize('ADMINISTRATEUR_CENTRAL', 'CHEF_DE_PROJET', 'RESPONSABLE_CIMS'),
-  progCtrl.create
+// ==============================
+// GET ALL PROGRAMMES
+// ==============================
+router.get(
+  '/',
+  authMiddleware,
+  ctrl.getAllProgrammes
 );
 
-router.put('/:id/valider',
-  authenticate,
-  authorize('ADMINISTRATEUR_CENTRAL', 'DECIDEUR'),
-  progCtrl.valider
+
+// ==============================
+// GET BESOINS APPROUVES
+// ==============================
+router.get(
+  '/besoins',
+  authMiddleware,
+  ctrl.getBesoins
 );
 
-router.put('/:id/budget', authenticate, progCtrl.setBudget);
 
-router.post('/:id/importer-besoins', authenticate, progCtrl.importerBesoins);
+// ==============================
+// GET PROGRAMME BY ID
+// ==============================
+router.get(
+  '/:id',
+  authMiddleware,
+  ctrl.getProgrammeById
+);
 
-router.post('/:id/report',
-  authenticate,
-  authorize('ADMINISTRATEUR_CENTRAL', 'CHEF_DE_PROJET'),
-  progCtrl.report
+
+// ==============================
+// CREATE PROGRAMME
+// ==============================
+router.post(
+  '/',
+  authMiddleware,
+  roleMiddleware('Administrateur Central', 'Gestionnaire Programme'),
+  ctrl.createProgramme
+);
+
+
+// ==============================
+// VALIDATE PROGRAMME
+// ==============================
+router.post(
+  '/:id/valider',
+  authMiddleware,
+  roleMiddleware('Administrateur Central', 'Gestionnaire Programme'),
+  ctrl.validerProgramme
+);
+
+
+// ==============================
+// UPDATE STATUT PROGRAMME
+// ==============================
+router.patch(
+  '/:id/statut',
+  authMiddleware,
+  roleMiddleware('Administrateur Central', 'Gestionnaire Programme'),
+  ctrl.updateStatut
 );
 
 module.exports = router;

@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 
+
 /**
  * Middleware: verify JWT token from Authorization header
  * Attaches decoded payload to req.user

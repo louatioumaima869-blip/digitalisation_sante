@@ -10,6 +10,7 @@ export default function Login() {
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
+    console.log('here')
     e.preventDefault();
     setError('');
     setLoading(true);
@@ -24,11 +25,20 @@ export default function Login() {
       setLoading(false);
     }
   };
+  const registerPage = () => {
+    navigate('/register')
+  }
 
 
   return (
     <div className="auth-container">
       <div className="auth-box">
+        <div>
+          <button onClick={registerPage} className="btn btn-secondary"
+            style={{ backgroundColor: '#8027F5', color: 'white', width: '100%', justifyContent: 'center', padding: '11px' }} disabled={loading}>
+            {'👤Register'}
+          </button>
+        </div>
         <div className="auth-logo">
           <h1>🏥 Digitalisation Santé</h1>
           <p>Système de Gestion des Programmes de Digitalisation des Structures Sanitaires</p>
@@ -37,7 +47,7 @@ export default function Login() {
         {error && <div className="alert alert-error">⚠️ {error}</div>}
 
         <form onSubmit={handleSubmit}>
-          
+
           <div className="form-group">
             <label className="form-label">Adresse email</label>
             <input className="form-control" type="email" placeholder="email@sante.tn"

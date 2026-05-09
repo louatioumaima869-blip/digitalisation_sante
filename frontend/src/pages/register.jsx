@@ -27,10 +27,21 @@ export default function Register() {
         }
     };
 
+  const loginPage = () => {
+    navigate('/login')
+  }
+
 
     return (
         <div className="auth-container">
             <div className="auth-box">
+                <div>
+                    <button onClick={loginPage} className="btn btn-secondary"
+                        style={{ backgroundColor: '#8027F5', color: 'white', width: '100%', justifyContent: 'center', padding: '11px' }} disabled={loading}>
+                       <b> {'🔐 Login'}</b>
+                    </button>
+
+                </div>
                 <div className="auth-logo">
                     <h1>🏥 Digitalisation Santé</h1>
                     <p>Système de Gestion des Programmes de Digitalisation des Structures Sanitaires</p>
@@ -44,12 +55,12 @@ export default function Register() {
                         <input className="form-control" type="text" placeholder="Ali"
                             value={form.nom} onChange={e => setForm({ ...form, nom: e.target.value })} required />
                     </div>
-                      <div className="form-group">
+                    <div className="form-group">
                         <label className="form-label">Prenom</label>
                         <input className="form-control" type="text"
                             value={form.prenom} onChange={e => setForm({ ...form, prenom: e.target.value })} required />
                     </div>
-                      <div className="form-group">
+                    <div className="form-group">
                         <label className="form-label">Adresse email</label>
                         <input className="form-control" type="email" placeholder="email@sante.tn"
                             value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required />

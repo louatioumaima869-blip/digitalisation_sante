@@ -1,0 +1,6 @@
+const svc = require('../services/report.service');
+const getReliquats         = async (req, res) => { try { res.json(await svc.getReliquats(req.params.programmeId)); } catch (e) { res.status(500).json({ message: e.message }); } };
+const reporterProjets      = async (req, res) => { try { const { nouveau_programme_id, projet_ids } = req.body; if (!nouveau_programme_id || !projet_ids?.length) return res.status(400).json({ message: 'nouveau_programme_id et projet_ids requis' }); res.status(201).json(await svc.reporterProjets(req.params.programmeId, nouveau_programme_id, projet_ids, req.user.id)); } catch (e) { res.status(400).json({ message: e.message }); } };
+const abandonnerProjet     = async (req, res) => { try { res.json(await svc.abandonnerProjet(req.params.projetId, req.body.motif, req.user.id)); } catch (e) { res.status(400).json({ message: e.message }); } };
+const getReportsByProgramme = async (req, res) => { try { res.json(await svc.getReportsByProgramme(req.params.programmeId)); } catch (e) { res.status(500).json({ message: e.message }); } };
+module.exports = { getReliquats, reporterProjets, abandonnerProjet, getReportsByProgramme };

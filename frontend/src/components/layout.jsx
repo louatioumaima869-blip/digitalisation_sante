@@ -3,12 +3,14 @@ import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ROLE_LABELS = {
-  ADMINISTRATEUR_CENTRAL: 'Administrateur Central',
-  DECIDEUR: 'Décideur Stratégique',
-  CORRESPONDANT_INFORMATIQUE: 'Correspondant Informatique',
+  ADMINISTRATEUR_CENTRAL: 'Administrateur_Central',
+  DECIDEUR: 'Décideur_Stratégique',
+  CORRESPONDANT_INFORMATIQUE: 'Correspondant_Informatique',
   CHEF_DE_PROJET: 'Chef de Projet',
-  COORDINATEUR_REGIONAL: 'Coordinateur Régional',
-  RESPONSABLE_CIMS: 'Responsable CIMS',
+  COORDINATEUR_REGIONAL: 'Coordinateur_Régional',
+  RESPONSABLE_mission: 'Responsable_Mission',
+  GESTIONNAIRE_FINANCIERE:'GESTIONNAIRE_FINANCIERE',
+  GESTIONNAIRE_DE_PROGRAMME :'GESTIONNAIRE_DE_PROGRAMME',
 };
 
 const PAGE_TITLES = {
@@ -17,11 +19,18 @@ const PAGE_TITLES = {
   '/arbitrage': 'Arbitrage',
   '/axes': 'Axes Politiques',
   '/programmes': 'Programmes annuels',
+  '/budget': 'budget ',
+  '/notification': 'notification ',
+  '/dependance': 'dependance ',
+  '/report': 'report',
   '/projets': 'Projets',
   '/missions': 'Missions & Tâches',
   '/structures': 'Structures sanitaires',
   '/chaine-critique': 'Chaîne critique',
   '/users': 'Gestion des utilisateurs',
+  '/logiciel': 'logiciel',
+  '/module': 'module',
+  '/sanitary': 'sanitary',
 };
 
 export default function Layout() {
@@ -30,15 +39,27 @@ export default function Layout() {
   const title = PAGE_TITLES[location.pathname] || 'Digitalisation Santé';
 
   const navItems = [
-    { to: '/dashboard', icon: '📊', label: 'Tableau de bord' },
     { to: '/propositions', icon: '📝', label: 'Propositions', roles: ['CORRESPONDANT_INFORMATIQUE', 'ADMINISTRATEUR_CENTRAL', 'DECIDEUR'] },
     { to: '/arbitrage', icon: '⚖️', label: 'Arbitrage', roles: ['DECIDEUR', 'ADMINISTRATEUR_CENTRAL'] },
-    { to: '/axes', icon: '🎯', label: 'Axes Politiques', roles: ['DECIDEUR', 'ADMINISTRATEUR_CENTRAL', 'RESPONSABLE_CIMS'] },
-    { to: '/programmes', icon: '📅', label: 'Programmes', roles: ['ADMINISTRATEUR_CENTRAL', 'CHEF_DE_PROJET', 'RESPONSABLE_CIMS', 'COORDINATEUR_REGIONAL'] },
+    { to: '/axes', icon: '🎯', label: 'Axes Politiques', roles: ['DECIDEUR', 'ADMINISTRATEUR_CENTRAL', 'RESPONSABLE_MISSION'] },
+    { to: '/programmes', icon: '📅', label: 'Programmes', roles: ['ADMINISTRATEUR_CENTRAL', 'CHEF_DE_PROJET', 'RESPONSABLE_MISSION', 'COORDINATEUR_REGIONAL'] },
     { to: '/projets', icon: '🏗️', label: 'Projets' },
     { to: '/chaine-critique', icon: '🔗', label: 'Chaîne critique' },
     { to: '/structures', icon: '🏥', label: 'Structures sanitaires' },
     { to: '/users', icon: '👥', label: 'Utilisateurs', roles: ['ADMINISTRATEUR_CENTRAL'] },
+    
+    { to: '/report', icon: '👥', label: 'report', roles: ['ADMINISTRATEUR_CENTRAL'] },
+    { to: '/budget', icon: '👥', label: 'budget', roles: ['ADMINISTRATEUR_CENTRAL'] },
+    { to: '/dependance', icon: '👥', label: 'dependance', roles: ['ADMINISTRATEUR_CENTRAL'] },
+    {to: '/',icon: '📊',label: 'Tableau de bord',roles: ['DECIDEUR','ADMINISTRATEUR_CENTRAL','GESTIONNAIRE_PROGRAMME']},
+        {to: '/logiciels',icon: '💻',label: 'Logiciels',roles: ['DECIDEUR','ADMINISTRATEUR_CENTRAL','GESTIONNAIRE_PROGRAMME' ]},
+{to: '/modules',icon: '🧩',label: 'Modules',roles: ['DECIDEUR','ADMINISTRATEUR_CENTRAL','GESTIONNAIRE_PROGRAMME']},
+
+  {to: '/sanitary',icon: '🏥',label: 'Référentiel sanitaire', roles: ['ADMINISTRATEUR_CENTRAL'] },
+{ to: '/axes-strategiques',icon: '🎯',label: 'Axes stratégiques',roles: ['DECIDEUR','ADMINISTRATEUR_CENTRAL','GESTIONNAIRE_PROGRAMME'] },
+  {to: '/ics',icon: '📈',label: 'Indicateur ICS',roles: ['DECIDEUR','ADMINISTRATEUR_CENTRAL','GESTIONNAIRE_PROGRAMME']},
+   {to: '/validation',icon: '✅', label: 'Validation',roles: ['GESTIONNAIRE_PROGRAMME']},
+    
   ];
 
   const visibleItems = navItems.filter(item => !item.roles || item.roles.includes(user?.role));

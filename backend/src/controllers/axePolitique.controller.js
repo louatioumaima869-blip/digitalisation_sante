@@ -1,48 +1,12 @@
-const axeService = require('../services/axePolitique.service');
-
-exports.getAll  = async (req, res) => {
-  try {
-    res.json(await axeService.getAll());
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
-
-exports.getOne  = async (req, res) => {
-  try {
-    res.json(await axeService.getOne(parseInt(req.params.id)));
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
-
-exports.create  = async (req, res) => {
-  const { nom, description, priorite } = req.body;
-
-  if (!nom || !description || !priorite) {
-    return res.status(400).json({ error: 'Nom, description et priorité sont obligatoires' });
-  }
-
-  try {
-    res.status(201).json(await axeService.create(req.body));
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
-
-exports.update  = async (req, res) => {
-  try {
-    res.json(await axeService.update(parseInt(req.params.id), req.body));
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
-
-exports.remove  = async (req, res) => {
-  try {
-    await axeService.remove(parseInt(req.params.id));
-    res.json({ message: 'Axe politique supprimé avec succès' });
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
+// backend/src/controllers/axe.controller.js
+const S = require('../services/axePolitique.service');
+module.exports = {
+  listAxes:          async(r,s,n)=>{ try{s.json(await S.getAll())}catch(e){n(e)} },
+  getAxe:            async(r,s,n)=>{ try{s.json(await S.getById(r.params.id))}catch(e){n(e)} },
+  createAxe:         async(r,s,n)=>{ try{s.status(201).json(await S.create(r.body,r.user.id))}catch(e){n(e)} },
+  updateAxe:         async(r,s,n)=>{ try{s.json(await S.update(r.params.id,r.body))}catch(e){n(e)} },
+  deleteAxe:         async(r,s,n)=>{ try{await S.softDelete(r.params.id);s.json({message:'Axe désactivé'})}catch(e){n(e)} },
+  updateValeurReelle:async(r,s,n)=>{ try{s.json(await S.updateValeurReelle(r.params.id,r.body.annee,r.body.valeurReelle))}catch(e){n(e)} },
+  calculerIPA:       async(r,s,n)=>{ try{s.json(await S.calculerIPA(r.params.id,Number(r.query.annee)))}catch(e){n(e)} },
+  calculerICS:       async(r,s,n)=>{ try{s.json(await S.calculerICS(r.params.id))}catch(e){n(e)} },
 };

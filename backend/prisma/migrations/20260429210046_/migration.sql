@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "Role" AS ENUM ('CORRESPONDANT_INFORMATIQUE', 'DECIDEUR', 'ADMINISTRATEUR_CENTRAL', 'COORDINATEUR_REGIONAL', 'RESPONSABLE_CIMS', 'CHEF_DE_PROJET');
+CREATE TYPE "Role" AS ENUM ('CORRESPONDANT_INFORMATIQUE', 'DECIDEUR', 'ADMINISTRATEUR_CENTRAL', 'COORDINATEUR_REGIONAL', 'RESPONSABLE_MISSION', 'CHEF_DE_PROJET', 'GESTIONNAIRE_FINANCIERE', 'GESTIONNAIRE_DE_PROGRAMME');
 
 -- CreateEnum
 CREATE TYPE "StatutProposition" AS ENUM ('SOUMIS', 'APPROUVE', 'REJETE', 'EN_ETUDE');
@@ -9,6 +9,9 @@ CREATE TYPE "ActionArbitrage" AS ENUM ('APPROUVE', 'REJETE', 'EN_ETUDE');
 
 -- CreateEnum
 CREATE TYPE "StatutProgramme" AS ENUM ('EN_PREPARATION', 'VALIDE', 'EN_COURS', 'CLOTURE');
+
+-- CreateEnum
+CREATE TYPE "TypeApplication" AS ENUM ('SOINS_ADMISSION', 'DMI', 'DMI_EXAMEN_ACCEUIL', 'RIS', 'LAB_SANTELAB', 'LAB_ANAPATH', 'LAB_BACTERIOLOGIE', 'LAB_BIOCHIMIE', 'LAB_HEMATOLOGIE', 'FINANCE', 'COMPTABILITE', 'BUDGET', 'ACHAT', 'STOCK_MAGASIN', 'STOCK_MEDICAMENTS', 'BIOMED', 'IMMOBILISATION', 'PERSONNEL', 'HEMODYALISE', 'FACTURE', 'RECOUVREMENT', 'ADMISSION', 'RDV', 'ACCESSOIRES', 'BLOC_OPERATOIRE', 'URGENCES', 'CONSULTATIONS_EXTERNES', 'BP');
 
 -- CreateEnum
 CREATE TYPE "TypeProjet" AS ENUM ('CABLAGE', 'ACQUISITION', 'DEPLOIEMENT');
@@ -204,6 +207,19 @@ CREATE TABLE "reports" (
 );
 
 -- CreateTable
+CREATE TABLE "audit_log" (
+    "id" SERIAL NOT NULL,
+    "action" TEXT NOT NULL,
+    "entite" TEXT NOT NULL,
+    "entite_id" INTEGER NOT NULL,
+    "user_id" INTEGER NOT NULL,
+    "date_action" TIMESTAMP(3) NOT NULL,
+    "commentaire" TEXT NOT NULL,
+
+    CONSTRAINT "audit_log_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "missions" (
     "id" SERIAL NOT NULL,
     "projetId" INTEGER NOT NULL,
@@ -242,6 +258,12 @@ CREATE UNIQUE INDEX "arbitrages_propositionId_key" ON "arbitrages"("propositionI
 
 -- CreateIndex
 CREATE UNIQUE INDEX "budgets_projetId_key" ON "budgets"("projetId");
+
+-- CreateIndex
+CREATE INDEX "dependances_projets_projetEnfantId_projetParentId_idx" ON "dependances_projets"("projetEnfantId", "projetParentId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "dependances_projets_projetEnfantId_projetParentId_key" ON "dependances_projets"("projetEnfantId", "projetParentId");
 
 -- AddForeignKey
 ALTER TABLE "services" ADD CONSTRAINT "services_structureId_fkey" FOREIGN KEY ("structureId") REFERENCES "structures"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -283,10 +305,10 @@ ALTER TABLE "projets" ADD CONSTRAINT "projets_axeId_fkey" FOREIGN KEY ("axeId") 
 ALTER TABLE "budgets" ADD CONSTRAINT "budgets_projetId_fkey" FOREIGN KEY ("projetId") REFERENCES "projets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "dependances_projets" ADD CONSTRAINT "dependances_projets_projetEnfantId_fkey" FOREIGN KEY ("projetEnfantId") REFERENCES "projets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "dependances_projets" ADD CONSTRAINT "dependances_projets_projetEnfantId_fkey" FOREIGN KEY ("projetEnfantId") REFERENCES "projets"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "dependances_projets" ADD CONSTRAINT "dependances_projets_projetParentId_fkey" FOREIGN KEY ("projetParentId") REFERENCES "projets"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "dependances_projets" ADD CONSTRAINT "dependances_projets_projetParentId_fkey" FOREIGN KEY ("projetParentId") REFERENCES "projets"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "reports" ADD CONSTRAINT "reports_ancienProgrammeId_fkey" FOREIGN KEY ("ancienProgrammeId") REFERENCES "programmes"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

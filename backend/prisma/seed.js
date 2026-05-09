@@ -48,7 +48,7 @@ async function main() {
                 prenom: 'Khaled',
                 email: 'cims@sante.tn',
                 motDePasse: hash,
-                role: 'RESPONSABLE_CIMS'
+                role: 'RESPONSABLE_MISSION'
             },
         ]
     });

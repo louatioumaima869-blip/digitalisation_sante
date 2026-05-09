@@ -1,14 +1,14 @@
-const express  = require('express');
-const router   = express.Router();
-const axeCtrl  = require('../controllers/axePolitique.controller');
+const { Router } = require('express');
 const { authenticate, authorize } = require('../middleware/auth.middleware');
-
-const canManage = [authenticate, authorize('DECIDEUR', 'ADMINISTRATEUR_CENTRAL')];
-
-router.get('/',    authenticate, axeCtrl.getAll);
-router.get('/:id', authenticate, axeCtrl.getOne);
-router.post('/',      ...canManage, axeCtrl.create);
-router.put('/:id',    ...canManage, axeCtrl.update);
-router.delete('/:id', ...canManage, axeCtrl.remove);
-
-module.exports = router;
+const C = require('../controllers/axePolitique.controller');
+const r = Router();
+r.use(authenticate);
+r.get('/',                          C.listAxes);
+r.post('/',                         authorize('ADMIN','DIRECTEUR'), C.createAxe);
+r.get('/:id',                       C.getAxe);
+r.put('/:id',                       authorize('ADMIN','DIRECTEUR'), C.updateAxe);
+r.delete('/:id',                    authorize('ADMIN'),             C.deleteAxe);
+r.put('/:id/valeur-reelle',         authorize('ADMIN','DIRECTEUR'), C.updateValeurReelle);
+r.get('/:id/ipa',                   C.calculerIPA);
+r.get('/:id/ics',                   C.calculerICS);
+module.exports = r;

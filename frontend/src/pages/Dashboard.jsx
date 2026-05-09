@@ -1,165 +1,301 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import api, { dashboardAPI, axeAPI } from './services/api';
+import { useAuth } from '../context/AuthContext';
+
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, LineChart, Line, CartesianGrid,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  CartesianGrid,
+  Legend
 } from 'recharts';
 
-const COLORS = ['#0f3460', '#e94560', '#2e7d32', '#e65100', '#6a1b9a', '#1565c0'];
+import {
+  AlertTriangle,
+  FolderKanban,
+  Building2,
+  TrendingUp
+} from 'lucide-react';
 
-export default function Dashboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+const COULEURS = {
+  EXPLOITEE: '#22c55e',
+  DEPLOYEMENT_EN_COURS: '#3b82f6',
+  PLANIFIEE: '#94a3b8',
+  NON_INSTALLE: '#ef4444',
+  RISQUE: '#f43f5e',
+  DEPLOYEE: '#60a5fa',
+  EN_COURS: '#f59e0b',
+  ABANDONNEE: '#6b7280'
+};
+
+export function DashboardPage() {
+
+  const { user } = useAuth();
+
+  const [data, setData] = useState({
+    logiciels: null,
+    modules: 0,
+    sanitary: null,
+    ics: null
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: dashboardAPI.stats
+  });
+
+  const { data: axes = [] } = useQuery({
+    queryKey: ['axes'],
+    queryFn: axeAPI.list
+  });
 
   useEffect(() => {
-    axios.get('/api/dashboard')
-      .then(r => setData(r.data))
-      .finally(() => setLoading(false));
+    Promise.all([
+      api.get('/logiciels/stats'),
+      api.get('/modules'),
+      api.get('/sanitary/ics')
+    ])
+    .then(([ls, ms, ics]) => {
+      setData({
+        logiciels: ls.data,
+        modules: ms.data.length,
+        sanitary: null,
+        ics: ics.data
+      });
+    })
+    .catch(err => console.error(err));
   }, []);
 
-  if (loading) return <div className="spinner" />;
-  console.log("not loading ! ")
-  if (!data)   return <div className="alert alert-error">Erreur de chargement du tableau de bord</div>;
-
-  const propData   = Object.entries(data.propositions?.parStatut || {}).map(([name, value]) => ({ name, value }));
-  const projetData = Object.entries(data.projets?.parType || {}).map(([name, value]) => ({ name, value }));
-  const statutData = Object.entries(data.projets?.parStatut || {})
-    .filter(([, v]) => v > 0)
-    .map(([name, value]) => ({ name: name.replace(/_/g, ' '), value }));
-
-  const statCards = [
-    { icon: '📝', label: 'Propositions',         value: data.propositions?.total || 0,         color: '#0f3460' },
-    { icon: '⏳', label: 'En attente arbitrage',  value: data.propositions?.parStatut?.SOUMIS || 0,    color: '#1565c0' },
-    { icon: '✅', label: 'Approuvées',            value: data.propositions?.parStatut?.APPROUVE || 0,  color: '#2e7d32' },
-    { icon: '🏗️', label: 'Projets totaux',        value: data.projets?.total || 0,              color: '#6a1b9a' },
-    { icon: '▶️', label: 'Projets en cours',       value: data.projets?.parStatut?.EN_COURS || 0,      color: '#1565c0' },
-    { icon: '🔴', label: 'Projets bloqués',       value: data.projets?.bloques || 0,            color: '#c62828' },
-    { icon: '📋', label: 'Missions',              value: data.missions?.total || 0,             color: '#e65100' },
-    { icon: '📅', label: 'Programmes',            value: data.programmes?.total || 0,           color: '#283593' },
-  ];
+  if (!stats)
+    return (
+      <div className="p-6 text-slate-400">
+        Chargement…
+      </div>
+    );
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Tableau de bord stratégique</h1>
-          <p>Vue d'ensemble — Digitalisation des structures sanitaires tunisiennes</p>
-        </div>
+    <div className="p-6 space-y-6">
+
+      {/* HEADER */}
+      <div>
+        <h1 className="text-2xl font-bold text-slate-800">
+          Tableau de bord stratégique
+        </h1>
+
+        <p className="text-sm text-slate-500 mt-1">
+          Bienvenue {user?.nom} — {user?.role}
+        </p>
       </div>
 
-      {/* Stats cards */}
-      <div className="stats-grid">
-        {statCards.map((s, i) => (
-          <div className="stat-card" key={i}>
-            <div className="stat-icon">{s.icon}</div>
-            <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
-            <div className="stat-label">{s.label}</div>
+      {/* KPI CARDS */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+        {[
+          {
+            label: 'Total Projets',
+            value: stats.projets.total,
+            icon: FolderKanban,
+            color: 'text-blue-600'
+          },
+
+          {
+            label: 'Taux Exploitation',
+            value: `${stats.projets.taux}%`,
+            icon: TrendingUp,
+            color: 'text-green-600'
+          },
+
+          {
+            label: 'Structures',
+            value: stats.structures.total,
+            icon: Building2,
+            color: 'text-violet-600'
+          },
+
+          {
+            label: 'À Risque',
+            value: stats.projets.risques.length,
+            icon: AlertTriangle,
+            color: 'text-red-600'
+          }
+
+        ].map(c => (
+
+          <div
+            key={c.label}
+            className="bg-white rounded-xl border border-slate-100 shadow-sm p-5"
+          >
+            <c.icon
+              size={20}
+              className={c.color + ' mb-2'}
+            />
+
+            <p className="text-2xl font-bold text-slate-800">
+              {c.value}
+            </p>
+
+            <p className="text-xs text-slate-500 mt-0.5">
+              {c.label}
+            </p>
+
           </div>
+
         ))}
+
       </div>
 
-      {/* Charts row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
-        <div className="card">
-          <div className="card-title">📊 Propositions par statut</div>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie data={propData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={75}
-                label={({ name, value }) => value > 0 ? `${name.replace('_', ' ')}: ${value}` : ''}>
-                {propData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
+      {/* ICS */}
+      {data.ics && (
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+
+          <div className="flex justify-between items-center mb-4">
+
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800">
+                📊 ICS — Indice de Couverture Sanitaire
+              </h2>
+
+              <p className="text-xs text-slate-500 mt-1">
+                Niveau de couverture stratégique des structures sanitaires
+              </p>
+            </div>
+
+            <div
+              className={`text-2xl font-bold ${
+                data.ics.ics >= 60
+                  ? 'text-green-600'
+                  : 'text-amber-600'
+              }`}
+            >
+              {data.ics.ics}%
+            </div>
+
+          </div>
+
+          {/* Progress */}
+          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3">
+
+            <div
+              className={`h-full rounded-full transition-all duration-700 ${
+                data.ics.ics >= 60
+                  ? 'bg-green-500'
+                  : 'bg-amber-500'
+              }`}
+              style={{
+                width: `${data.ics.ics}%`
+              }}
+            />
+
+          </div>
+
+          <p className="text-xs text-slate-500 mb-5">
+            Formule :
+            ICS = (structures couvertes / total structures) × 100
+
+            = ({data.ics.couvertes} / {data.ics.total}) × 100
+          </p>
+
+          {/* Mini stats */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <div className="bg-green-50 border border-green-100 rounded-xl p-4">
+              <p className="text-xs text-green-700 mb-1">
+                Structures couvertes
+              </p>
+
+              <p className="text-2xl font-bold text-green-700">
+                {data.ics.couvertes}
+              </p>
+            </div>
+
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
+              <p className="text-xs text-blue-700 mb-1">
+                Total structures
+              </p>
+
+              <p className="text-2xl font-bold text-blue-700">
+                {data.ics.total}
+              </p>
+            </div>
+
+            <div className="bg-red-50 border border-red-100 rounded-xl p-4">
+              <p className="text-xs text-red-700 mb-1">
+                Non couvertes
+              </p>
+
+              <p className="text-2xl font-bold text-red-700">
+                {data.ics.nonCouvertes}
+              </p>
+            </div>
+
+          </div>
+
         </div>
 
-        <div className="card">
-          <div className="card-title">🏗️ Projets par type</div>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={projetData} barSize={40}>
-              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-              <YAxis allowDecimals={false} />
-              <Tooltip />
-              <Bar dataKey="value" radius={[5, 5, 0, 0]}>
-                {projetData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Statuts projets */}
-      {statutData.length > 0 && (
-        <div className="card" style={{ marginBottom: 18 }}>
-          <div className="card-title">📈 Distribution des statuts de projets</div>
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={statutData} layout="vertical" barSize={18}>
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={140} />
-              <Tooltip />
-              <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-              <Bar dataKey="value" fill="#0f3460" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
       )}
 
-      {/* Axes politiques */}
-      <div className="card">
-        <div className="card-title">🎯 Avancement par axe politique</div>
-        {data.axes.length === 0 ? (
-          <div className="empty-state"><div className="empty-state-icon">🎯</div><p>Aucun axe politique défini</p></div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {data.axes.sort((a, b) => a.priorite - b.priorite).map(axe => {
-              const plan = axe.planification;
-              const annees = plan
-                ? [plan.annee1, plan.annee2, plan.annee3, plan.annee4, plan.annee5]
-                    .filter((v, i) => i < plan.dureeAnnees && v != null)
-                : [];
+      {/* LOGICIELS */}
+      {data.logiciels?.byType?.length > 0 && (
 
-              return (
-                <div key={axe.id} style={{ borderBottom: '1px solid #f0f2f5', paddingBottom: 16 }}>
-                  <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
-                    <div className="flex items-center gap-2">
-                      <span style={{ fontSize: 12, background: '#e8eaf6', color: '#283593', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>P{axe.priorite}</span>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{axe.nom}</span>
-                      {axe.kpis?.map(k => (
-                        <span key={k.id} style={{ fontSize: 11, background: '#e3f2fd', color: '#1565c0', padding: '1px 6px', borderRadius: 4 }}>{k.nom}</span>
-                      ))}
-                    </div>
-                    <div className="flex gap-3 text-sm text-muted">
-                      <span>✅ {axe.projetsTermines} terminés</span>
-                      <span>▶️ {axe.projetsEnCours} en cours</span>
-                      <span style={{ fontWeight: 700, color: '#0f3460' }}>{axe.tauxAvancement}%</span>
-                    </div>
-                  </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
 
-                  <div className="progress-bar" style={{ marginBottom: 8 }}>
-                    <div className="progress-fill" style={{ width: `${axe.tauxAvancement}%` }} />
-                  </div>
+          <div className="flex justify-between items-center mb-4">
 
-                  {plan && annees.length > 0 && (
-                    <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                      {annees.map((v, i) => (
-                        <div key={i} style={{ flex: 1, textAlign: 'center' }}>
-                          <div className="progress-bar" style={{ height: 6, marginBottom: 3 }}>
-                            <div className="progress-fill" style={{
-                              width: `${v}%`,
-                              background: i < annees.length - 1 ? '#90caf9' : '#0f3460'
-                            }} />
-                          </div>
-                          <div style={{ fontSize: 10, color: '#888' }}>A{i + 1}: {v}%</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800">
+                💻 Logiciels par type
+              </h2>
+
+              <p className="text-xs text-slate-500 mt-1">
+                Répartition des logiciels stratégiques
+              </p>
+            </div>
+
+            <span className="bg-blue-50 text-blue-700 text-xs font-semibold px-3 py-1 rounded-full">
+              {data.logiciels.byType.length} catégories
+            </span>
+
           </div>
-        )}
-      </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+            {data.logiciels.byType.map(t => (
+
+              <div
+                key={t._id}
+                className="bg-slate-50 border border-slate-200 rounded-xl p-4"
+              >
+
+                <p className="text-sm text-slate-600 mb-2">
+                  {t._id?.replace('_', ' ')}
+                </p>
+
+                <p className="text-3xl font-bold text-blue-600">
+                  {t.count}
+                </p>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      )}
+
     </div>
   );
 }
+

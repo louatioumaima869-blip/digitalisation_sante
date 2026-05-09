@@ -1,176 +1,160 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { arbitrageAPI, axeAPI } from './services/api';
+import { useAuth } from '../context/AuthContext';
+import toast from 'react-hot-toast';
+import { Scale, CheckCircle2, XCircle, Clock, History, RotateCcw } from 'lucide-react';
 
-export default function Arbitrage() {
-  const [propositions, setPropositions] = useState([]);
-  const [axes, setAxes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState(null);
-  const [action, setAction] = useState('');
-  const [axeId, setAxeId] = useState('');
-  const [priorite, setPriorite] = useState('');
+function DecisionModal({ proposition, axes, onClose, onDecide }) {
+  const [decision, setDecision] = useState('');
+  const [commentaire, setCommentaire] = useState('');
   const [motifRejet, setMotifRejet] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [priorite, setPriorite] = useState('MOYENNE');
+  const [axeId, setAxeId] = useState('');
 
-  const fetchData = () => {
-    setLoading(true);
-    Promise.all([
-      axios.get('/api/arbitrages/propositions-soumises'),
-      axios.get('/api/axes'),
-    ]).then(([p, a]) => {
-      setPropositions(p.data);
-      setAxes(a.data);
-    }).finally(() => setLoading(false));
-  };
-
-  useEffect(() => { fetchData(); }, []);
-
-  const openArbitrage = (p) => {
-    setSelected(p);
-    setAction('');
-    setAxeId('');
-    setPriorite('');
-    setMotifRejet('');
-    setError('');
-  };
-
-  const handleArbitrage = async () => {
-    setError('');
-    if (!action) return setError('Choisissez une décision');
-    if (action === 'REJETE' && !motifRejet) return setError('Motif de rejet obligatoire');
-    if (action === 'APPROUVE' && (!axeId || !priorite)) return setError('Axe politique et priorité obligatoires');
-
-    try {
-      await axios.post('/api/arbitrages', {
-        propositionId: selected.id,
-        action,
-        axeId: action === 'APPROUVE' ? parseInt(axeId) : undefined,
-        priorite: action === 'APPROUVE' ? parseInt(priorite) : undefined,
-        motifRejet: action === 'REJETE' ? motifRejet : undefined,
-      });
-      setSuccess(`Proposition ${action === 'APPROUVE' ? 'approuvée' : action === 'REJETE' ? 'rejetée' : 'mise en étude'} avec succès`);
-      setSelected(null);
-      fetchData();
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.error || 'Erreur lors de l\'arbitrage');
-    }
+  const submit = () => {
+    if (!decision) return toast.error('Choisissez une décision');
+    if (decision === 'APPROUVE' && !axeId) return toast.error('Sélectionnez un axe politique (obligatoire)');
+    if (decision === 'REJETE' && !motifRejet) return toast.error('Motif de rejet obligatoire');
+    onDecide({ decision, commentaire, motifRejet, priorite, axeId: axeId || null });
   };
 
   return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1>Console d'arbitrage</h1>
-          <p>UC-A2 — Arbitrer les propositions soumises</p>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="px-6 py-4 border-b">
+          <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2"><Scale size={18} className="text-blue-500"/>Décision d'arbitrage</h2>
+          <p className="text-sm text-slate-500 truncate">{proposition.titre}</p>
         </div>
-      </div>
-
-      {success && <div className="alert alert-success">✅ {success}</div>}
-
-      <div style={{ display: 'grid', gridTemplateColumns: selected ? '1fr 1fr' : '1fr', gap: 18 }}>
-        <div className="card">
-          <div className="card-title">📋 Propositions à arbitrer ({propositions.length})</div>
-          {loading ? <div className="spinner" /> : propositions.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-state-icon">✅</div>
-              <p>Aucune proposition en attente d'arbitrage</p>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {propositions.map(p => (
-                <div key={p.id}
-                  onClick={() => openArbitrage(p)}
-                  style={{
-                    border: `2px solid ${selected?.id === p.id ? '#0f3460' : '#e8ecf0'}`,
-                    borderRadius: 8, padding: '14px 16px', cursor: 'pointer',
-                    background: selected?.id === p.id ? '#f0f4ff' : '#fff',
-                    transition: 'all 0.2s',
-                  }}>
-                  <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>{p.titre}</div>
-                  <div className="text-sm text-muted" style={{ marginBottom: 6 }}>{p.description?.substring(0, 80)}...</div>
-                  <div className="flex gap-2 items-center">
-                    <span className="badge badge-soumis">SOUMIS</span>
-                    <span className="text-sm text-muted">par {p.auteur?.prenom} {p.auteur?.nom}</span>
-                    <span className="text-sm text-muted">• {p.typeBesoin}</span>
-                  </div>
-                </div>
-              ))}
+        <div className="p-6 space-y-4">
+          <div className="bg-slate-50 rounded-lg p-3 text-sm">
+            <p className="text-slate-600">{proposition.description}</p>
+            {proposition.beneficesAttendus && <p className="text-green-600 mt-1 text-xs">Bénéfices : {proposition.beneficesAttendus}</p>}
+            {proposition.structure && <p className="text-slate-500 text-xs mt-1">🏥 {proposition.structure.nom}</p>}
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[{val:'APPROUVE',label:'Approuver',icon:CheckCircle2,c:'border-green-400 bg-green-50 text-green-700'},
+              {val:'EN_ETUDE',label:'En étude',icon:Clock,c:'border-amber-400 bg-amber-50 text-amber-700'},
+              {val:'REJETE',label:'Rejeter',icon:XCircle,c:'border-red-400 bg-red-50 text-red-700'}].map(({val,label,icon:Icon,c}) => (
+              <button key={val} onClick={() => setDecision(val)}
+                className={`flex flex-col items-center gap-1 p-3 border-2 rounded-xl text-xs font-medium transition-all ${decision===val ? c+' ring-2 ring-blue-400' : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}>
+                <Icon size={20}/>{label}
+              </button>
+            ))}
+          </div>
+          {decision === 'APPROUVE' && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Axe Politique * <span className="text-red-500">(obligatoire)</span></label>
+                <select value={axeId} onChange={e => setAxeId(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="">-- Sélectionner --</option>
+                  {axes.map(a => <option key={a.id} value={a.id}>{a.titre}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Priorité</label>
+                <select value={priorite} onChange={e => setPriorite(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="ELEVEE">Élevée</option>
+                  <option value="MOYENNE">Moyenne</option>
+                  <option value="BASSE">Basse</option>
+                </select>
+              </div>
+            </>
+          )}
+          {decision === 'REJETE' && (
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Motif de rejet * <span className="text-red-500">(obligatoire)</span></label>
+              <textarea value={motifRejet} onChange={e => setMotifRejet(e.target.value)} rows={2} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none" />
             </div>
           )}
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Commentaire</label>
+            <textarea value={commentaire} onChange={e => setCommentaire(e.target.value)} rows={2} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none" />
+          </div>
         </div>
+        <div className="px-6 py-4 border-t flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Annuler</button>
+          <button onClick={submit} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">Confirmer</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-        {selected && (
-          <div className="card">
-            <div className="card-title">⚖️ Décision d'arbitrage</div>
-            <div style={{ background: '#f6f8fb', borderRadius: 8, padding: '14px 16px', marginBottom: 18 }}>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>{selected.titre}</div>
-              <p className="text-sm" style={{ marginBottom: 6 }}>{selected.description}</p>
-              {selected.structuresImpliquees && <p className="text-sm text-muted">Structures: {selected.structuresImpliquees}</p>}
-              {selected.avantagesEscomptes && <p className="text-sm text-muted">Avantages: {selected.avantagesEscomptes}</p>}
-            </div>
+export function ArbitragePage() {
+  const { isDirecteur } = useAuth();
+  const qc = useQueryClient();
+  const [selected, setSelected] = useState(null);
+  const [showHisto, setShowHisto] = useState(false);
+  const { data: propositions = [] } = useQuery({ queryKey: ['arbitrage-list'], queryFn: arbitrageAPI.list, enabled: isDirecteur });
+  const { data: historique = [] } = useQuery({ queryKey: ['arbitrage-histo'], queryFn: arbitrageAPI.historique, enabled: showHisto });
+  const { data: axes = [] } = useQuery({ queryKey: ['axes'], queryFn: () => import('./services/api').then(m => m.axeAPI.list()) });
 
-            {error && <div className="alert alert-error">⚠️ {error}</div>}
+  const decideMut = useMutation({
+    mutationFn: ({ id, d }) => arbitrageAPI.decider(id, d),
+    onSuccess: () => { qc.invalidateQueries(['arbitrage-list']); qc.invalidateQueries(['propositions']); toast.success('Décision enregistrée'); setSelected(null); },
+    onError: e => toast.error(e.response?.data?.error || 'Erreur'),
+  });
 
-            <div className="form-group">
-              <label className="form-label">Décision *</label>
-              <div style={{ display: 'flex', gap: 10 }}>
-                {[
-                  { val: 'APPROUVE', label: '✅ Approuver', cls: 'btn-success' },
-                  { val: 'REJETE', label: '❌ Rejeter', cls: 'btn-danger' },
-                  { val: 'EN_ETUDE', label: '🔍 En étude', cls: 'btn-warning' },
-                ].map(opt => (
-                  <button key={opt.val}
-                    className={`btn ${action === opt.val ? opt.cls : 'btn-secondary'}`}
-                    style={{ flex: 1, justifyContent: 'center' }}
-                    onClick={() => setAction(opt.val)}>
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+  const reviserMut = useMutation({
+    mutationFn: ({ id, motif }) => arbitrageAPI.reviser(id, motif),
+    onSuccess: () => { qc.invalidateQueries(['arbitrage-list']); toast.success('Décision révisée'); },
+    onError: e => toast.error(e.response?.data?.error || 'Erreur'),
+  });
 
-            {action === 'APPROUVE' && (
-              <>
-                <div className="form-group">
-                  <label className="form-label">Axe politique *</label>
-                  <select className="form-control" value={axeId} onChange={e => setAxeId(e.target.value)}>
-                    <option value="">— Sélectionner un axe —</option>
-                    {axes.map(a => <option key={a.id} value={a.id}>{a.nom} (Priorité {a.priorite})</option>)}
-                  </select>
+  if (!isDirecteur) return <div className="flex items-center justify-center h-full text-slate-400">Accès réservé aux Décideurs</div>;
+
+  return (
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div><h1 className="text-2xl font-bold text-slate-800">Arbitrage</h1><p className="text-sm text-slate-500">{propositions.length} en attente</p></div>
+        <button onClick={() => setShowHisto(!showHisto)} className="flex items-center gap-2 px-3 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50"><History size={15}/>Historique</button>
+      </div>
+      <div className="space-y-3">
+        {propositions.map(p => (
+          <div key={p.id} className="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <h3 className="font-semibold text-slate-800 mb-1">{p.titre}</h3>
+                <div className="text-xs text-slate-500 flex flex-wrap gap-3">
+                  <span>{p.typeProjet?.replace(/_/g,' ')}</span>
+                  <span>{p.auteur?.prenom} {p.auteur?.nom}</span>
+                  {p.structure && <span>🏥 {p.structure.nom}</span>}
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Priorité stratégique *</label>
-                  <select className="form-control" value={priorite} onChange={e => setPriorite(e.target.value)}>
-                    <option value="">— Sélectionner —</option>
-                    {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>Priorité {n}</option>)}
-                  </select>
-                </div>
-              </>
-            )}
-
-            {action === 'REJETE' && (
-              <div className="form-group">
-                <label className="form-label">Motif de rejet *</label>
-                <textarea className="form-control" value={motifRejet} onChange={e => setMotifRejet(e.target.value)}
-                  placeholder="Expliquez le motif du rejet..." required />
               </div>
-            )}
-
-            {action === 'EN_ETUDE' && (
-              <div className="alert alert-info">🔍 La proposition sera mise en étude pour analyse complémentaire. Elle passera en lecture seule.</div>
-            )}
-
-            <div className="flex gap-2" style={{ marginTop: 8 }}>
-              <button className="btn btn-secondary" onClick={() => setSelected(null)}>Annuler</button>
-              <button className="btn btn-primary flex-1" style={{ justifyContent: 'center' }} onClick={handleArbitrage} disabled={!action}>
-                Confirmer la décision
-              </button>
+              <button onClick={() => setSelected(p)} className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 flex items-center gap-1.5"><Scale size={14}/>Décider</button>
             </div>
           </div>
-        )}
+        ))}
       </div>
+      {showHisto && (
+        <div className="mt-8">
+          <h2 className="text-lg font-semibold text-slate-700 mb-4">Historique des décisions</h2>
+          <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+            <table className="w-full text-sm">
+              <thead><tr className="bg-slate-50 text-slate-500 text-xs">
+                <th className="text-left px-4 py-3">Proposition</th>
+                <th className="text-left px-4 py-3">Décision</th>
+                <th className="text-left px-4 py-3">Priorité</th>
+                <th className="text-left px-4 py-3">Axe</th>
+                <th className="text-left px-4 py-3">Date</th>
+              </tr></thead>
+              <tbody>
+                {historique.map(h => (
+                  <tr key={h.id} className="border-t border-slate-50">
+                    <td className="px-4 py-3 font-medium text-slate-700">{h.proposition?.titre}</td>
+                    <td className="px-4 py-3"><span className={`text-xs px-2 py-0.5 rounded-full font-medium ${h.decision==='APPROUVE'?'bg-green-100 text-green-700':h.decision==='REJETE'?'bg-red-100 text-red-700':'bg-amber-100 text-amber-700'}`}>{h.decision}</span></td>
+                    <td className="px-4 py-3 text-xs text-slate-500">{h.priorite || '—'}</td>
+                    <td className="px-4 py-3 text-xs text-slate-500">{h.axe?.titre || '—'}</td>
+                    <td className="px-4 py-3 text-xs text-slate-400">{new Date(h.dateDecision).toLocaleDateString('fr-TN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {selected && <DecisionModal proposition={selected} axes={axes} onClose={() => setSelected(null)} onDecide={d => decideMut.mutate({ id: selected.id, d })} />}
     </div>
   );
 }

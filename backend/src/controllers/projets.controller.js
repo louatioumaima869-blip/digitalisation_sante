@@ -1,78 +1,83 @@
-// src/controllers/projets.controller.js
+const svc = require('../services/projets.service');
 
-const projetService = require('../services/projets.service');
 
-exports.getAll = async (req, res) => {
+// ==============================
+// GET PROJETS BY PROGRAMME
+// ==============================
+const getProjetsByProgramme = async (req, res) => {
   try {
-    const data = await projetService.getAll(req.query);
-    res.json(data);
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
+    const data = await svc.getProjetsByProgramme(req.params.programmeId);
+    return res.json(data);
+  } catch (e) {
+    return res.status(500).json({ message: e.message });
   }
 };
 
-exports.getOne = async (req, res) => {
-  try {
-    const data = await projetService.getOne(parseInt(req.params.id));
-    res.json(data);
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
 
-exports.create = async (req, res) => {
+// ==============================
+// ADD BESOIN (CREATE PROJETS)
+// ==============================
+const ajouterBesoin = async (req, res) => {
   try {
-    const data = await projetService.create(req.body);
-    res.status(201).json(data);
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
+    const { proposition_id, structure_sanitaire } = req.body;
 
-exports.changeStatut = async (req, res) => {
-  try {
-    const result = await projetService.changeStatut(
-      parseInt(req.params.id),
-      req.body.statut
+    if (!proposition_id || !structure_sanitaire) {
+      return res.status(400).json({
+        message: 'proposition_id et structure_sanitaire requis'
+      });
+    }
+
+    const data = await svc.ajouterBesoinAuProgramme(
+      req.params.programmeId,
+      proposition_id,
+      structure_sanitaire
     );
-    res.json(result);
-  } catch (err) {
-    const status = err.statusCode || 500;
-    const body = { error: err.message };
-    if (err.extra) Object.assign(body, err.extra);
-    res.status(status).json(body);
+
+    return res.status(201).json(data);
+  } catch (e) {
+    return res.status(400).json({ message: e.message });
   }
 };
 
-exports.setBudget = async (req, res) => {
+
+// ==============================
+// REMOVE PROJECT
+// ==============================
+const retirerProjet = async (req, res) => {
   try {
-    const data = await projetService.setBudget(
-      parseInt(req.params.id),
-      req.body
+    const data = await svc.retirerProjet(req.params.projetId);
+    return res.json(data);
+  } catch (e) {
+    return res.status(400).json({ message: e.message });
+  }
+};
+
+
+// ==============================
+// UPDATE PROJECT STATUS
+// ==============================
+const updateStatutProjet = async (req, res) => {
+  try {
+    const data = await svc.updateStatutProjet(
+      req.params.projetId,
+      req.body.statut,
+      req.user.id,
+      req.body.bypass_motif || null
     );
-    res.json(data);
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
+
+    return res.json(data);
+  } catch (e) {
+    return res.status(400).json({ message: e.message });
   }
 };
 
-exports.addDependance = async (req, res) => {
-  try {
-    const data = await projetService.addDependance(
-      parseInt(req.params.id),
-      req.body
-    );
-    res.status(201).json(data);
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
-};
 
-exports.remove = async (req, res) => {
-  try {
-    await projetService.remove(parseInt(req.params.id));
-    res.json({ message: 'Projet supprimé avec succès' });
-  } catch (err) {
-    res.status(err.statusCode || 500).json({ error: err.message });
-  }
+// ==============================
+// EXPORT
+// ==============================
+module.exports = {
+  getProjetsByProgramme,
+  ajouterBesoin,
+  retirerProjet,
+  updateStatutProjet
 };

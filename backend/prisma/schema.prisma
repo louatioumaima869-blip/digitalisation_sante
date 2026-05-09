@@ -4,79 +4,22 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-    url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
 
-// ── USER ──────────────────────────────────────────────────────────────────
-model User {
-  id        Int      @id @default(autoincrement())
-  nom       String   @db.VarChar(100)
-  prenom    String   @db.VarChar(100)
-  email     String   @unique @db.VarChar(150)
-  motDePasse String  @db.VarChar(255)
-  role      Role     @default(CORRESPONDANT_INFORMATIQUE)
-  createdAt DateTime @default(now())
-
-  propositions  Proposition[]
-  arbitrages    Arbitrage[]
-
-  @@map("users")
-}
+//
+// ENUMS
+//
 
 enum Role {
   CORRESPONDANT_INFORMATIQUE
   DECIDEUR
   ADMINISTRATEUR_CENTRAL
   COORDINATEUR_REGIONAL
-  RESPONSABLE_CIMS
+  RESPONSABLE_MISSION
   CHEF_DE_PROJET
-}
-
-// ── STRUCTURES (from Excel: Site/Type) ────────────────────────────────────
-model Structure {
-  id      Int    @id @default(autoincrement())
-  nom     String @db.VarChar(200)
-  type    String @db.VarChar(50)   // HR, HC, EPS, Autre
-  region  String? @db.VarChar(100)
-
-  services  Service[]
-  projets   Projet[]
-  kpis      Kpi[]
-
-  @@map("structures")
-}
-
-// ── SERVICES (from Excel: Service column + DMI services) ──────────────────
-model Service {
-  id          Int       @id @default(autoincrement())
-  nom         String    @db.VarChar(200)
-  code        String?   @db.VarChar(20)    // from DMI CODE field
-  structureId Int
-  structure   Structure @relation(fields: [structureId], references: [id])
-  nombre      Int?                          // from DMI NOMBRE field
-
-  @@map("services")
-}
-
-// ── MODULE 1 ───────────────────────────────────────────────────────────────
-
-model Proposition {
-  id                   Int              @id @default(autoincrement())
-  titre                String           @db.VarChar(200)
-  description          String
-  typeBesoin           String           @db.VarChar(100)
-  structuresImpliquees String?
-  avantagesEscomptes   String?
-  statut               StatutProposition @default(SOUMIS)
-  auteurId             Int
-  auteur               User             @relation(fields: [auteurId], references: [id])
-  dateCreation         DateTime         @default(now())
-  dateModification     DateTime         @updatedAt
-
-  arbitrage   Arbitrage?
-  projets     Projet[]
-
-  @@map("propositions")
+  GESTIONNAIRE_FINANCIERE
+  GESTIONNAIRE_DE_PROGRAMME
 }
 
 enum StatutProposition {
@@ -86,95 +29,10 @@ enum StatutProposition {
   EN_ETUDE
 }
 
-model AxePolitique {
-  id                Int      @id @default(autoincrement())
-  nom               String   @db.VarChar(200)
-  description       String
-  priorite          Int
-  documentsAssocies String?
-  dateCreation      DateTime @default(now())
-
-  kpis          Kpi[]
-  planifications PlanificationPluriannuelle[]
-  projets        Projet[]
-  arbitrages     Arbitrage[]
-
-  @@map("axes_politiques")
-}
-
-model Kpi {
-  id               Int          @id @default(autoincrement())
-  nom              String       @db.VarChar(150)
-  axeId            Int
-  axe              AxePolitique @relation(fields: [axeId], references: [id])
-  logicielAssocie  String?      @db.VarChar(100)
-  moduleLogiciel   String?      @db.VarChar(100)
-  typeIndicateur   String       @db.VarChar(50)
-  mecanismeCalcul  String
-  mesure           Float
-  structuresMesure String?
-
-  structureId Int?
-  structure   Structure? @relation(fields: [structureId], references: [id])
-
-  @@map("kpis")
-}
-
-model PlanificationPluriannuelle {
-  id          Int          @id @default(autoincrement())
-  axeId       Int
-  axe         AxePolitique @relation(fields: [axeId], references: [id])
-  dureeAnnees Int
-  niveauFinal Float
-  annee1      Float
-  annee2      Float
-  annee3      Float
-  annee4      Float?
-  annee5      Float?
-
-  @@map("planifications_pluriannuelles")
-}
-
-model Arbitrage {
-  id            Int               @id @default(autoincrement())
-  propositionId Int               @unique
-  proposition   Proposition       @relation(fields: [propositionId], references: [id])
-  decideurId    Int
-  decideur      User              @relation(fields: [decideurId], references: [id])
-  action        ActionArbitrage
-  axeId         Int?
-  axe           AxePolitique?     @relation(fields: [axeId], references: [id])
-  priorite      Int?
-  motifRejet    String?
-  verrouillage  Boolean           @default(false)
-  dateAction    DateTime          @default(now())
-
-  @@map("arbitrages")
-}
-
 enum ActionArbitrage {
   APPROUVE
   REJETE
   EN_ETUDE
-}
-
-// ── MODULE 2 ───────────────────────────────────────────────────────────────
-
-model Programme {
-  id                Int            @id @default(autoincrement())
-  annee             Int
-  nom               String         @db.VarChar(200)
-  statut            StatutProgramme @default(EN_PREPARATION)
-  montantPropose    Float?
-  montantValide     Float?
-  montantDisponible Float?
-  dateCreation      DateTime       @default(now())
-
-  projets   Projet[]
-  reports   Report[]    @relation("AncienProgramme")
-  reportsNouveaux Report[] @relation("NouveauProgramme")
-
-  @@map("programmes")
 }
 
 enum StatutProgramme {
@@ -182,39 +40,6 @@ enum StatutProgramme {
   VALIDE
   EN_COURS
   CLOTURE
-}
-
-model Projet {
-  id                Int          @id @default(autoincrement())
-  programmeId       Int
-  programme         Programme    @relation(fields: [programmeId], references: [id])
-  propositionId     Int?
-  proposition       Proposition? @relation(fields: [propositionId], references: [id])
-  structureId       Int
-  structure         Structure    @relation(fields: [structureId], references: [id])
-  typeProjet        TypeProjet
-  statut            StatutProjet @default(EN_PREPARATION)
-  axeId             Int?
-  axe               AxePolitique? @relation(fields: [axeId], references: [id])
-  // From Excel data
-  application       String?      @db.VarChar(200)   // Application column
-  module            String?      @db.VarChar(200)   // Module column
-  etatDeploiement   String?      @db.VarChar(100)   // Etat column from Excel
-  dateDebut         DateTime?
-  dateFin           DateTime?
-  observations      String?
-  causes            String?
-  dateCreation      DateTime     @default(now())
-
-  budget     Budget?
-  dependancesEnfant  DependanceProjet[] @relation("ProjetEnfant")
-  dependancesParent  DependanceProjet[] @relation("ProjetParent")
-  reports    Report[]
-
-  // Relation Module 3 (lecture seule depuis Module 2)
-  missions   Mission[]
-
-  @@map("projets")
 }
 
 enum TypeProjet {
@@ -235,85 +60,15 @@ enum StatutProjet {
   ABANDONNE
 }
 
-model Budget {
-  id                Int    @id @default(autoincrement())
-  projetId          Int    @unique
-  projet            Projet @relation(fields: [projetId], references: [id])
-  montantPropose    Float
-  montantValide     Float?
-  montantDisponible Float?
-
-  @@map("budgets")
-}
-
-model DependanceProjet {
-  id               Int              @id @default(autoincrement())
-  projetEnfantId   Int
-  projetEnfant     Projet           @relation("ProjetEnfant", fields: [projetEnfantId], references: [id])
-  projetParentId   Int
-  projetParent     Projet           @relation("ProjetParent", fields: [projetParentId], references: [id])
-  typeDependance   TypeDependance   @default(CONTRAIGNANT)
-
-  @@map("dependances_projets")
-}
-
 enum TypeDependance {
   CONTRAIGNANT
   INFORMATIF
-}
-
-model Report {
-  id                   Int          @id @default(autoincrement())
-  ancienProgrammeId    Int
-  ancienProgramme      Programme    @relation("AncienProgramme", fields: [ancienProgrammeId], references: [id])
-  nouveauProgrammeId   Int
-  nouveauProgramme     Programme    @relation("NouveauProgramme", fields: [nouveauProgrammeId], references: [id])
-  projetId             Int
-  projet               Projet       @relation(fields: [projetId], references: [id])
-  statut               StatutReport @default(REPORTE)
-
-  @@map("reports")
 }
 
 enum StatutReport {
   REPORTE
   SUSPENDU
   ABANDONNE
-}
-
-// ── MODULE 3 — Gestion de Projet (séparé du Module 2) ──────────────────────
-
-model Mission {
-  id          Int          @id @default(autoincrement())
-  projetId    Int
-  projet      Projet       @relation(fields: [projetId], references: [id])
-  nom         String       @db.VarChar(200)
-  description String?
-  assigneA    String?      @db.VarChar(200)
-  dateDebut   DateTime?
-  dateFin     DateTime?
-  statut      StatutTache  @default(EN_COURS)
-  priorite    Priorite     @default(MOYENNE)
-
-  taches Tache[]
-
-  @@map("missions")
-}
-
-model Tache {
-  id          Int         @id @default(autoincrement())
-  missionId   Int
-  mission     Mission     @relation(fields: [missionId], references: [id])
-  nom         String      @db.VarChar(200)
-  description String?
-  assigneA    String?     @db.VarChar(200)
-  dateDebut   DateTime?
-  dateFin     DateTime?
-  statut      StatutTache @default(EN_COURS)
-  progres     Float       @default(0)
-  remarque    String?
-
-  @@map("taches")
 }
 
 enum StatutTache {
@@ -326,4 +81,471 @@ enum Priorite {
   HAUTE
   MOYENNE
   FAIBLE
+}
+
+enum StatutLogiciel {
+  ACTIF
+  INACTIF
+}
+
+enum TypeLogiciel {
+  GESTION_PATIENT
+  LABORATOIRE
+  PHARMACIE
+  IMAGERIE
+  ADMINISTRATIF
+  AUTRE
+}
+
+enum TypeStructureSanitaire {
+  MINISTERE
+  DIRECTION_REGIONALE
+  HOPITAL
+  CSR
+  DISPENSAIRE
+}
+
+enum StatutCouverture {
+  COUVERT
+  NON_COUVERT
+}
+
+enum StatutAxeStrategique {
+  BROUILLON
+  VALIDE
+}
+
+//
+// USER
+//
+
+model User {
+  id           Int      @id @default(autoincrement())
+  nom          String   @db.VarChar(100)
+  prenom       String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(150)
+  motDePasse   String   @db.VarChar(255)
+  role         Role     @default(CORRESPONDANT_INFORMATIQUE)
+  createdAt    DateTime @default(now())
+
+  propositions      Proposition[]
+  arbitrages        Arbitrage[]
+  axesStrategiques  AxeStrategique[]
+
+  @@map("users")
+}
+
+//
+// STRUCTURES
+//
+
+model Structure {
+  id       Int     @id @default(autoincrement())
+  nom      String  @db.VarChar(200)
+  type     String  @db.VarChar(50)
+  region   String? @db.VarChar(100)
+
+  services Service[]
+  projets  Projet[]
+  kpis     Kpi[]
+
+  @@map("structures")
+}
+
+model Service {
+  id           Int       @id @default(autoincrement())
+  nom          String    @db.VarChar(200)
+  code         String?   @db.VarChar(20)
+  structureId  Int
+  structure    Structure @relation(fields: [structureId], references: [id])
+  nombre       Int?
+
+  @@map("services")
+}
+
+//
+// MODULE 1
+//
+
+model Proposition {
+  id                   Int                 @id @default(autoincrement())
+  titre                String              @db.VarChar(200)
+  description          String
+  typeBesoin           String              @db.VarChar(100)
+  structuresImpliquees String?
+  avantagesEscomptes   String?
+  statut               StatutProposition   @default(SOUMIS)
+
+  auteurId             Int
+  auteur               User @relation(fields: [auteurId], references: [id])
+
+  dateCreation         DateTime @default(now())
+  dateModification     DateTime @updatedAt
+
+  arbitrage            Arbitrage?
+  projets              Projet[]
+
+  @@map("propositions")
+}
+
+model AxePolitique {
+  id                 Int      @id @default(autoincrement())
+  nom                String   @db.VarChar(200)
+  description        String
+  priorite           Int
+  documentsAssocies  String?
+  dateCreation       DateTime @default(now())
+
+  kpis               Kpi[]
+  planifications     PlanificationPluriannuelle[]
+  projets            Projet[]
+  arbitrages         Arbitrage[]
+
+  @@map("axes_politiques")
+}
+
+model Kpi {
+  id                Int          @id @default(autoincrement())
+  nom               String       @db.VarChar(150)
+
+  axeId             Int
+  axe               AxePolitique @relation(fields: [axeId], references: [id])
+
+  logicielAssocie   String?      @db.VarChar(100)
+  moduleLogiciel    String?      @db.VarChar(100)
+  typeIndicateur    String       @db.VarChar(50)
+  mecanismeCalcul   String
+  mesure            Float
+  structuresMesure  String?
+
+  structureId       Int?
+  structure         Structure? @relation(fields: [structureId], references: [id])
+
+  @@map("kpis")
+}
+
+model PlanificationPluriannuelle {
+  id           Int          @id @default(autoincrement())
+
+  axeId        Int
+  axe          AxePolitique @relation(fields: [axeId], references: [id])
+
+  dureeAnnees  Int
+  niveauFinal  Float
+  annee1       Float
+  annee2       Float
+  annee3       Float
+  annee4       Float?
+  annee5       Float?
+
+  @@map("planifications_pluriannuelles")
+}
+
+model Arbitrage {
+  id              Int      @id @default(autoincrement())
+
+  propositionId   Int      @unique
+  proposition     Proposition @relation(fields: [propositionId], references: [id])
+
+  decideurId      Int
+  decideur        User @relation(fields: [decideurId], references: [id])
+
+  action          ActionArbitrage
+
+  axeId           Int?
+  axe             AxePolitique? @relation(fields: [axeId], references: [id])
+
+  priorite        Int?
+  motifRejet      String?
+  verrouillage    Boolean @default(false)
+
+  dateAction      DateTime @default(now())
+
+  @@map("arbitrages")
+}
+
+//
+// MODULE 2
+//
+
+model Programme {
+  id                  Int      @id @default(autoincrement())
+  annee               Int
+  nom                 String   @db.VarChar(200)
+
+  statut              StatutProgramme @default(EN_PREPARATION)
+
+  montantPropose      Float?
+  montantValide       Float?
+  montantDisponible   Float?
+
+  dateCreation        DateTime @default(now())
+
+  projets             Projet[]
+
+  reports             Report[] @relation("AncienProgramme")
+  reportsNouveaux     Report[] @relation("NouveauProgramme")
+
+  @@map("programmes")
+}
+
+model Projet {
+  id                  Int      @id @default(autoincrement())
+
+  programmeId         Int
+  programme           Programme @relation(fields: [programmeId], references: [id])
+
+  propositionId       Int?
+  proposition         Proposition? @relation(fields: [propositionId], references: [id])
+
+  structureId         Int
+  structure           Structure @relation(fields: [structureId], references: [id])
+
+  typeProjet          TypeProjet
+
+  statut              StatutProjet @default(EN_PREPARATION)
+
+  axeId               Int?
+  axe                 AxePolitique? @relation(fields: [axeId], references: [id])
+
+  application         String? @db.VarChar(200)
+  module              String? @db.VarChar(200)
+  etatDeploiement     String? @db.VarChar(100)
+
+  dateDebut           DateTime?
+  dateFin             DateTime?
+
+  observations        String?
+  causes              String?
+
+  dateCreation        DateTime @default(now())
+
+  budget              Budget?
+
+  dependancesEnfant   DependanceProjet[] @relation("ProjetEnfant")
+  dependancesParent   DependanceProjet[] @relation("ProjetParent")
+
+  reports             Report[]
+  missions            Mission[]
+
+  @@map("projets")
+}
+
+model Budget {
+  id                  Int @id @default(autoincrement())
+
+  projetId            Int @unique
+  projet              Projet @relation(fields: [projetId], references: [id])
+
+  montantPropose      Float
+  montantValide       Float?
+  montantDisponible   Float?
+
+  @@map("budgets")
+}
+
+model DependanceProjet {
+  id                Int @id @default(autoincrement())
+
+  projetEnfantId    Int
+  projetEnfant      Projet @relation("ProjetEnfant", fields: [projetEnfantId], references: [id], onDelete: Cascade)
+
+  projetParentId    Int
+  projetParent      Projet @relation("ProjetParent", fields: [projetParentId], references: [id], onDelete: Cascade)
+
+  typeDependance    TypeDependance @default(CONTRAIGNANT)
+
+  @@unique([projetEnfantId, projetParentId])
+  @@index([projetEnfantId, projetParentId])
+
+  @@map("dependances_projets")
+}
+
+model Report {
+  id                    Int @id @default(autoincrement())
+
+  ancienProgrammeId     Int
+  ancienProgramme       Programme @relation("AncienProgramme", fields: [ancienProgrammeId], references: [id])
+
+  nouveauProgrammeId    Int
+  nouveauProgramme      Programme @relation("NouveauProgramme", fields: [nouveauProgrammeId], references: [id])
+
+  projetId              Int
+  projet                Projet @relation(fields: [projetId], references: [id])
+
+  statut                StatutReport @default(REPORTE)
+
+  @@map("reports")
+}
+
+model audit_log {
+  id             Int @id @default(autoincrement())
+
+  action         String
+  entite         String
+  entite_id      Int
+  user_id        Int
+
+  date_action    DateTime
+  commentaire    String
+}
+
+//
+// MODULE 3
+//
+
+model Mission {
+  id            Int @id @default(autoincrement())
+
+  projetId      Int
+  projet        Projet @relation(fields: [projetId], references: [id])
+
+  nom           String @db.VarChar(200)
+  description   String?
+
+  assigneA      String? @db.VarChar(200)
+
+  dateDebut     DateTime?
+  dateFin       DateTime?
+
+  statut        StatutTache @default(EN_COURS)
+  priorite      Priorite @default(MOYENNE)
+
+  taches        Tache[]
+
+  @@map("missions")
+}
+
+model Tache {
+  id            Int @id @default(autoincrement())
+
+  missionId     Int
+  mission       Mission @relation(fields: [missionId], references: [id])
+
+  nom           String @db.VarChar(200)
+  description   String?
+
+  assigneA      String? @db.VarChar(200)
+
+  dateDebut     DateTime?
+  dateFin       DateTime?
+
+  statut        StatutTache @default(EN_COURS)
+
+  progres       Float @default(0)
+
+  remarque      String?
+
+  @@map("taches")
+}
+
+//
+// MODULE 4
+//
+
+model Logiciel {
+  id                 Int @id @default(autoincrement())
+
+  codeLogiciel       String @unique
+  nom                String
+
+  version            String?
+  editeur            String?
+
+  description        String?
+
+  statut             StatutLogiciel @default(ACTIF)
+  typeLogiciel       TypeLogiciel @default(AUTRE)
+
+  dateAcquisition    DateTime?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  modules            ModuleLogiciel[]
+  axes               AxeStrategique[]
+
+  @@map("logiciels")
+}
+
+model ModuleLogiciel {
+  id                 Int @id @default(autoincrement())
+
+  codeModule         String @unique
+  libelle            String
+
+  description        String?
+
+  statut             StatutLogiciel @default(ACTIF)
+
+  fonctionnalites    String[]
+
+  logicielId         Int
+  logiciel           Logiciel @relation(fields: [logicielId], references: [id])
+
+  axe                AxeStrategique?
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("modules_logiciels")
+}
+
+model SanitaryEntity {
+  id                 Int @id @default(autoincrement())
+
+  codeStructure      String @unique
+  libelle            String
+
+  type               TypeStructureSanitaire
+
+  statut             StatutCouverture @default(NON_COUVERT)
+
+  zoneGeographique   String
+  gouvernorat        String?
+
+  capaciteLits       Int @default(0)
+
+  telephone          String?
+  adresse            String?
+
+  parentId           Int?
+
+  parent             SanitaryEntity? @relation("Hierarchie", fields: [parentId], references: [id])
+
+  enfants            SanitaryEntity[] @relation("Hierarchie")
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("sanitary_entities")
+}
+
+model AxeStrategique {
+  id                 Int @id @default(autoincrement())
+
+  codeAxe            String @unique
+  nom                String
+
+  description        String?
+
+  objectif           String
+
+  statut             StatutAxeStrategique @default(BROUILLON)
+
+  logicielId         Int
+  logiciel           Logiciel @relation(fields: [logicielId], references: [id])
+
+  moduleId           Int @unique
+  module             ModuleLogiciel @relation(fields: [moduleId], references: [id])
+
+  creeParId          Int
+  creePar            User @relation(fields: [creeParId], references: [id])
+
+  dateCreation       DateTime @default(now())
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("axes_strategiques")
 }

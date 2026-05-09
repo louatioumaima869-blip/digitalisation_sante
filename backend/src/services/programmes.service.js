@@ -1,114 +1,182 @@
+// backend/src/services/programme.service.js
+
 const prisma = require('../prisma');
+const pool = require('../config/db');
 
-const getAll = async () =>
-  prisma.programme.findMany({
-    include: { projets: { include: { structure: true, budget: true } } },
-    orderBy: { annee: 'desc' },
-  });
 
-const getOne = async (id) => {
-  const prog = await prisma.programme.findUnique({
-    where: { id },
-    include: {
-      projets: {
-        include: {
-          structure: true, budget: true, axe: true,
-          proposition: { select: { id: true, titre: true } },
-          dependancesParent: { include: { projetEnfant: true } },
-        },
-      },
+// ==============================
+// 1. CREATE PROGRAMME (Prisma)
+// ==============================
+async function create(data) {
+  const { annee, libelle, description } = data;
+
+  if (!annee || !libelle) {
+    throw { status: 400, message: 'Année et libellé requis' };
+  }
+
+  return prisma.programme.create({
+    data: {
+      annee: Number(annee),
+      libelle,
+      description,
+      statut: 'EN_PREPARATION',
     },
   });
-  if (!prog) { const err = new Error('Programme introuvable'); err.statusCode = 404; throw err; }
-  return prog;
-};
+}
 
-const create = async ({ annee, nom }) =>
-  prisma.programme.create({ data: { annee, nom, statut: 'EN_PREPARATION' } });
 
-const valider = async (id) =>
-  prisma.programme.update({ where: { id }, data: { statut: 'VALIDE' } });
+// ==============================
+// 2. GET ALL PROGRAMMES (SQL KPI)
+// ==============================
+async function getAll() {
+  const result = await pool.query(`
+    SELECT p.*,
+      COUNT(DISTINCT pr.projet_id) AS nb_projets,
+      COALESCE(SUM(b.montant_valide),0) AS budget_total_valide,
+      COALESCE(SUM(b.montant_disponible),0) AS budget_total_disponible,
+      COUNT(CASE WHEN pr.statut='Terminé' THEN 1 END) AS nb_termines,
+      COUNT(CASE WHEN pr.statut='En cours' THEN 1 END) AS nb_en_cours
+    FROM programme p
+    LEFT JOIN projet pr ON pr.programme_id = p.programme_id
+    LEFT JOIN budget b ON b.projet_id = pr.projet_id
+    GROUP BY p.programme_id
+    ORDER BY p.annee DESC
+  `);
 
-const setBudget = async (id, { montantPropose, montantValide }) => {
-  if (montantValide > montantPropose) {
-    const err = new Error('Le montant validé ne peut pas dépasser le montant proposé');
-    err.statusCode = 400; throw err;
+  return result.rows;
+}
+
+
+// ==============================
+// 3. GET BY ID (Prisma + SQL mix)
+// ==============================
+async function getById(id) {
+  const programme = await prisma.programme.findUnique({
+    where: { id },
+    include: {
+      projets: true,
+    },
+  });
+
+  if (!programme) {
+    throw { status: 404, message: 'Programme introuvable' };
   }
-  return prisma.programme.update({ where: { id }, data: { montantPropose, montantValide, montantDisponible: montantValide } });
-};
 
-const getBesoinsDisponibles = async () => {
-  const avecProjets = await prisma.projet.findMany({
-    where: { propositionId: { not: null } },
-    select: { propositionId: true },
-    distinct: ['propositionId'],
-  });
-  const dejaAffectes = avecProjets.map((p) => p.propositionId);
-  return prisma.proposition.findMany({
-    where: { statut: 'APPROUVE', id: { notIn: dejaAffectes } },
-    include: { arbitrage: { include: { axe: { select: { id: true, nom: true } } } } },
-    orderBy: { dateCreation: 'desc' },
-  });
-};
+  const stats = await pool.query(`
+    SELECT
+      COALESCE(SUM(b.montant_valide),0) AS budget_valide,
+      COALESCE(SUM(b.montant_disponible),0) AS budget_dispo
+    FROM projet pr
+    LEFT JOIN budget b ON b.projet_id = pr.projet_id
+    WHERE pr.programme_id = $1
+  `, [id]);
 
-const getReliquats = async (programmeId) =>
-  prisma.projet.findMany({
-    where: { programmeId, statut: { notIn: ['TERMINE', 'CLOTURE', 'REPORTE', 'ABANDONNE'] } },
-    include: { structure: true, budget: true },
+  return {
+    ...programme,
+    stats: stats.rows[0],
+  };
+}
+
+
+// ==============================
+// 4. ADD BESOIN (Prisma transaction)
+// ==============================
+async function ajouterBesoin(programmeId, propositionId, structureId, axeId) {
+  return prisma.$transaction(async (tx) => {
+    const prop = await tx.proposition.findUnique({ where: { id: propositionId } });
+
+    if (!prop) throw { status: 404, message: 'Proposition introuvable' };
+    if (prop.statut !== 'APPROUVE') {
+      throw { status: 400, message: 'Seuls les besoins approuvés sont acceptés' };
+    }
+
+    await tx.proposition.update({
+      where: { id: propositionId },
+      data: { programmeId },
+    });
+
+    const cablage = await tx.projet.create({
+      data: {
+        nom: `Câblage - ${prop.titre}`,
+        typeProjet: 'CABLAGE',
+        statut: 'PLANIFIEE',
+        programmeId,
+        structureId,
+        propositionId,
+        axeId,
+      },
+    });
+
+    const deploy = await tx.projet.create({
+      data: {
+        nom: `Déploiement - ${prop.titre}`,
+        typeProjet: 'DEPLOIEMENT',
+        statut: 'EN_ATTENTE_PREREQUIS',
+        programmeId,
+        structureId,
+        propositionId,
+        axeId,
+      },
+    });
+
+    await tx.dependance.create({
+      data: {
+        projetSourceId: deploy.id,
+        projetCibleId: cablage.id,
+        critique: true,
+      },
+    });
+
+    return { cablage, deploy };
+  });
+}
+
+
+// ==============================
+// 5. VALIDATE PROGRAMME (Prisma + SQL trigger rules)
+// ==============================
+async function valider(id, userId) {
+  const programme = await prisma.programme.findUnique({
+    where: { id },
+    include: { projets: true },
   });
 
-const importerBesoins = async (programmeId, items) => {
-  const programme = await prisma.programme.findUnique({ where: { id: programmeId } });
-  if (!programme) { const err = new Error('Programme introuvable'); err.statusCode = 404; throw err; }
+  if (!programme) throw { status: 404, message: 'Programme introuvable' };
   if (programme.statut !== 'EN_PREPARATION') {
-    const err = new Error("Impossible d'ajouter des projets après validation du programme");
-    err.statusCode = 403; throw err;
+    throw { status: 400, message: 'Statut invalide' };
   }
 
-  const projetsCreés = [];
-  for (const { propositionId, structureId } of items) {
-    const proposition = await prisma.proposition.findUnique({ where: { id: propositionId }, include: { arbitrage: true } });
-    if (!proposition || proposition.statut !== 'APPROUVE') continue;
-    if (!proposition.arbitrage?.axeId) continue;
-    const structure = await prisma.structure.findUnique({ where: { id: parseInt(structureId) } });
-    if (!structure) continue;
+  // règle métier SQL (check rapide)
+  const check = await pool.query(`
+    SELECT COUNT(*) FROM projet
+    WHERE programme_id=$1 AND structure_id IS NULL
+  `, [id]);
 
-    const [cab, acq, dep] = await Promise.all([
-      prisma.projet.create({ data: { programmeId, propositionId, structureId: structure.id, typeProjet: 'CABLAGE',     statut: 'EN_PREPARATION',    axeId: proposition.arbitrage.axeId } }),
-      prisma.projet.create({ data: { programmeId, propositionId, structureId: structure.id, typeProjet: 'ACQUISITION',  statut: 'EN_PREPARATION',    axeId: proposition.arbitrage.axeId } }),
-      prisma.projet.create({ data: { programmeId, propositionId, structureId: structure.id, typeProjet: 'DEPLOIEMENT',  statut: 'EN_ATTENTE_PREREQUIS', axeId: proposition.arbitrage.axeId } }),
-    ]);
-    await prisma.dependanceProjet.create({ data: { projetEnfantId: dep.id, projetParentId: cab.id, typeDependance: 'CONTRAIGNANT' } });
-    projetsCreés.push(cab, acq, dep);
+  if (Number(check.rows[0].count) > 0) {
+    throw { status: 400, message: 'Projets incomplets (structure manquante)' };
   }
-  return projetsCreés;
-};
 
-const report = async (ancienId, projetIds) => {
-  const ancienProgramme = await prisma.programme.findUnique({ where: { id: ancienId } });
-  if (!ancienProgramme) { const err = new Error('Programme introuvable'); err.statusCode = 404; throw err; }
-
-  const nouveauProgramme = await prisma.programme.create({
-    data: { annee: ancienProgramme.annee + 1, nom: `Programme ${ancienProgramme.annee + 1}`, statut: 'EN_PREPARATION' },
+  const updated = await prisma.programme.update({
+    where: { id },
+    data: { statut: 'VALIDE' },
   });
 
-  const reports = [];
-  for (const projetId of projetIds) {
-    const existingReport = await prisma.report.findFirst({ where: { projetId, nouveauProgrammeId: nouveauProgramme.id } });
-    if (existingReport) continue;
-    const projet = await prisma.projet.findUnique({ where: { id: projetId } });
-    if (!projet || ['CLOTURE', 'TERMINE'].includes(projet.statut)) continue;
+  await pool.query(`
+    INSERT INTO audit_log(action, entite, entite_id, user_id, commentaire)
+    VALUES ('VALIDATION_PROGRAMME','Programme',$1,$2,'Programme validé')
+  `, [id, userId]);
 
-    const nouveauProjet = await prisma.projet.create({
-      data: { programmeId: nouveauProgramme.id, propositionId: projet.propositionId, structureId: projet.structureId, typeProjet: projet.typeProjet, statut: 'EN_PREPARATION', axeId: projet.axeId, application: projet.application },
-    });
-    await prisma.projet.update({ where: { id: projetId }, data: { statut: 'REPORTE' } });
-    const r = await prisma.report.create({
-      data: { ancienProgrammeId: ancienId, nouveauProgrammeId: nouveauProgramme.id, projetId: nouveauProjet.id, statut: 'REPORTE' },
-    });
-    reports.push(r);
-  }
-  return { reports, nouveauProgramme };
+  return updated;
+}
+
+
+// ==============================
+// EXPORT
+// ==============================
+module.exports = {
+  create,
+  getAll,
+  getById,
+  ajouterBesoin,
+  valider,
 };
-
-module.exports = { getAll, getOne, create, valider, setBudget, getBesoinsDisponibles, getReliquats, importerBesoins, report };

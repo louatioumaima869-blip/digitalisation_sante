@@ -1,6 +1,10 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
+const Logiciel       = require('../models/Logiciel');
+const ModuleLogiciel = require('../models/ModuleLogiciel');
+const SanitaryEntity = require('../models/SanitaryEntity');
+const AxeStrategique = require('../models/AxeStrategique');
 
 const structuresData = [
   { nom: 'HR TLETLI',              type: 'HR',    region: 'TATAOUINE' },
@@ -55,6 +59,11 @@ async function clearDB() {
   await prisma.service.deleteMany();
   await prisma.structure.deleteMany();
   await prisma.user.deleteMany();
+  await User.deleteMany();
+    await Logiciel.deleteMany();
+    await ModuleLogiciel.deleteMany();
+    await SanitaryEntity.deleteMany();
+    await AxeStrategique.deleteMany();
   console.log('  Base videe');
 }
 
@@ -69,7 +78,7 @@ async function main() {
     prisma.user.create({ data: { nom: 'Gharbi',   prenom: 'Fatma',  email: 'correspondant@sante.tn',  motDePasse: hash, role: 'CORRESPONDANT_INFORMATIQUE' } }),
     prisma.user.create({ data: { nom: 'Mansouri', prenom: 'Karim',  email: 'chef@sante.tn',           motDePasse: hash, role: 'CHEF_DE_PROJET' } }),
     prisma.user.create({ data: { nom: 'Riahi',    prenom: 'Nadia',  email: 'coordinateur@sante.tn',   motDePasse: hash, role: 'COORDINATEUR_REGIONAL' } }),
-    prisma.user.create({ data: { nom: 'Bouzid',   prenom: 'Khaled', email: 'cims@sante.tn',           motDePasse: hash, role: 'RESPONSABLE_CIMS' } }),
+    prisma.user.create({ data: { nom: 'Bouzid',   prenom: 'Khaled', email: 'cims@sante.tn',           motDePasse: hash, role: 'RESPONSABLE_MISSION' } }),
   ]);
   console.log('  6 utilisateurs');
 
@@ -181,8 +190,63 @@ async function main() {
   console.log('correspondant@sante.tn / password123');
   console.log('chef@sante.tn / password123');
   console.log('coordinateur@sante.tn / password123');
-  console.log('cims@sante.tn / password123');
-}
+  console.log('mission@sante.tn / password123');
+  console.log('  gestionnaireProgramme@sante.tn   /password123 ');
+  console.log('  gestionnaireFinanciere@sante.tn   / password123');
+} // ── LOGICIELS ────────────────────────────────────────────────────
+  const [dossierMed, laboratoire, pharmacie, imagerie] = await Logiciel.create([
+    { codeLogiciel:'DOSMED', nom:'Dossier Medical Patient',        version:'3.2.1', editeur:'SanteTech Tunisie', description:'Systeme de gestion du dossier medical patient unifie',     statut:'actif',   typeLogiciel:'gestion_patient', dateAcquisition: new Date('2022-01-15') },
+    { codeLogiciel:'LABSYS', nom:'Systeme de Laboratoire',         version:'2.0.5', editeur:'MedLab Solutions',  description:'Gestion des analyses biologiques et resultats de labo',     statut:'actif',   typeLogiciel:'laboratoire',     dateAcquisition: new Date('2021-06-01') },
+    { codeLogiciel:'PHARMA', nom:'Gestion Pharmacie Hospitaliere', version:'1.5.2', editeur:'PharmaTech',        description:'Gestion des stocks medicaments et dispensation hospitaliere', statut:'actif',   typeLogiciel:'pharmacie',       dateAcquisition: new Date('2023-03-10') },
+    { codeLogiciel:'IMGSYS', nom:'Systeme Imagerie Medicale',      version:'4.0.0', editeur:'ImageMed',          description:'PACS et RIS pour la gestion des images medicales',            statut:'inactif', typeLogiciel:'imagerie',        dateAcquisition: new Date('2020-09-20') }
+  ]);
+  console.log('4 logiciels crees');
+
+  // ── MODULES ──────────────────────────────────────────────────────
+  const [modAdmission, , modResultats] = await ModuleLogiciel.create([
+    { codeModule:'DOSMED-ADM', libelle:'Admission et Enregistrement',  description:'Gestion complete du processus d admission',         logicielParent:dossierMed._id,  statut:'actif', fonctionnalites:['Enregistrement patient','Gestion lits','Attribution service'] },
+    { codeModule:'DOSMED-CON', libelle:'Consultation et Suivi Patient', description:'Module de suivi des consultations et historique',   logicielParent:dossierMed._id,  statut:'actif', fonctionnalites:['Ordonnances','Historique consultations','Prescriptions'] },
+    { codeModule:'LABSYS-RES', libelle:'Resultats Analyses',            description:'Saisie et transmission des resultats biologiques',  logicielParent:laboratoire._id, statut:'actif', fonctionnalites:['Saisie resultats','Validation biologiste','Alertes critiques'] },
+    { codeModule:'PHARMA-STK', libelle:'Gestion Stock Medicaments',     description:'Gestion des stocks et approvisionnements',          logicielParent:pharmacie._id,   statut:'actif', fonctionnalites:['Inventaire','Alertes rupture','Commandes fournisseurs'] },
+    { codeModule:'PHARMA-DIS', libelle:'Dispensation Medicaments',      description:'Dispensation nominative des medicaments',           logicielParent:pharmacie._id,   statut:'actif', fonctionnalites:['Dispensation nominative','Historique patient'] }
+  ]);
+  console.log('5 modules crees');
+
+  // ── AXES STRATEGIQUES ────────────────────────────────────────────
+  await AxeStrategique.create([
+    { codeAxe:'AXE-001', nom:'Numerisation Admission Hospitaliere',    objectif:'Atteindre 80% de taux de numerisation avant fin 2025', logiciel:dossierMed._id, module:modAdmission._id, statut:'valide',   creePar:admin._id },
+    { codeAxe:'AXE-002', nom:'Automatisation Resultats Laboratoire',   objectif:'Reduire le delai de rendu de 48h a 4h',                logiciel:laboratoire._id,module:modResultats._id, statut:'brouillon', creePar:admin._id }
+  ]);
+  console.log('2 axes strategiques crees');
+
+  // ── HIERARCHIE SANITAIRE ─────────────────────────────────────────
+  const ministere = await SanitaryEntity.create({
+    codeStructure:'MSP', libelle:'Ministere de la Sante Publique',
+    parent:null, type:'ministere', statut:'couvert',
+    zoneGeographique:'National', gouvernorat:'Tunis', adresse:'Bab Saadoun, Tunis'
+  });
+
+  const [drTunis, drSfax, drSousse] = await SanitaryEntity.create([
+    { codeStructure:'DR-TUNIS',  libelle:'Direction Regionale de Tunis',  parent:ministere._id, type:'direction_regionale', statut:'couvert',     zoneGeographique:'Grand Tunis', gouvernorat:'Tunis' },
+    { codeStructure:'DR-SFAX',   libelle:'Direction Regionale de Sfax',   parent:ministere._id, type:'direction_regionale', statut:'couvert',     zoneGeographique:'Centre-Est',  gouvernorat:'Sfax' },
+    { codeStructure:'DR-SOUSSE', libelle:'Direction Regionale de Sousse', parent:ministere._id, type:'direction_regionale', statut:'non_couvert', zoneGeographique:'Centre',      gouvernorat:'Sousse' }
+  ]);
+
+  await SanitaryEntity.create([
+    { codeStructure:'HOP-CN',    libelle:'Hopital Charles Nicolle', parent:drTunis._id,  type:'hopital',     statut:'couvert',     zoneGeographique:'Tunis Centre', gouvernorat:'Tunis',  capaciteLits:850 },
+    { codeStructure:'HOP-RABTA', libelle:'Hopital La Rabta',        parent:drTunis._id,  type:'hopital',     statut:'couvert',     zoneGeographique:'Tunis Nord',   gouvernorat:'Tunis',  capaciteLits:600 },
+    { codeStructure:'HOP-HC',    libelle:'Hopital Hedi Chaker',     parent:drSfax._id,   type:'hopital',     statut:'couvert',     zoneGeographique:'Sfax Ville',   gouvernorat:'Sfax',   capaciteLits:520 },
+    { codeStructure:'HOP-FH',    libelle:'Hopital Farhat Hached',   parent:drSousse._id, type:'hopital',     statut:'non_couvert', zoneGeographique:'Sousse Ville', gouvernorat:'Sousse', capaciteLits:400 },
+    { codeStructure:'CSR-BARDO', libelle:'CSR Le Bardo',            parent:drTunis._id,  type:'csr',         statut:'non_couvert', zoneGeographique:'Bardo',        gouvernorat:'Tunis' },
+    { codeStructure:'CSR-ARIAN', libelle:'CSR Ariana',              parent:drTunis._id,  type:'csr',         statut:'non_couvert', zoneGeographique:'Ariana',       gouvernorat:'Ariana' },
+    { codeStructure:'CSR-MARSA', libelle:'CSR La Marsa',            parent:drTunis._id,  type:'csr',         statut:'couvert',     zoneGeographique:'La Marsa',     gouvernorat:'Tunis' },
+    { codeStructure:'DISP-MANO', libelle:'Dispensaire Manouba',     parent:drTunis._id,  type:'dispensaire', statut:'non_couvert', zoneGeographique:'Manouba',      gouvernorat:'Manouba' },
+    { codeStructure:'DISP-SFAX', libelle:'Dispensaire Sfax Sud',    parent:drSfax._id,   type:'dispensaire', statut:'non_couvert', zoneGeographique:'Sfax Sud',     gouvernorat:'Sfax' }
+  ]);
+  
+
+
+
 
 main()
   .catch(e => { console.error('Erreur seed:', e); process.exit(1); })

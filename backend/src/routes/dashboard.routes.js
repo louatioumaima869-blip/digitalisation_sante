@@ -1,9 +1,9 @@
-const express        = require('express');
-const router         = express.Router();
-const dashboardCtrl  = require('../controllers/dashboard.controller');
+const { Router } = require('express');
 const { authenticate } = require('../middleware/auth.middleware');
-
-router.get('/',                authenticate, dashboardCtrl.getDashboard);
-router.get('/chaine-critique', authenticate, dashboardCtrl.getChaineCritique);
-
-module.exports = router;
+const C = require('../controllers/dashboard.controller');
+const r = Router();
+r.use(authenticate);
+r.get('/',                      C.getDashboard);
+r.get('/chaine-critique',       C.getChaineCritique);
+r.get('/axe/:axeId/trajectoire', C.getTrajComparee);
+module.exports = r;
