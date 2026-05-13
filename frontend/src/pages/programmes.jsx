@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient  } from '@tanstack/react-query';
 import { programmeAPI, structureAPI, axeAPI } from './services/api';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +18,7 @@ export  default function ProgrammesPage() {
   const [form, setForm] = useState({ annee: new Date().getFullYear()+1, libelle: '' });
 
   const { data: programmes = [], isLoading } = useQuery({ queryKey: ['programmes'], queryFn: programmeAPI.list });
-  const { data: besoins = [] } = useQuery({ queryKey: ['besoins-dispo'], queryFn: programmeAPI.besoinsDispo, enabled: !!showAddBesoin });
+  const { data: besoins = [] } = useQuery({ queryKey: ['besoins-dispo'], queryFn: programmeAPI.list, enabled: !!showAddBesoin });
   const { data: structures = [] } = useQuery({ queryKey: ['structures'], queryFn: () => structureAPI.list() });
   const { data: axes = [] } = useQuery({ queryKey: ['axes'], queryFn: axeAPI.list });
   const [selectedBesoin, setSelectedBesoin] = useState('');
@@ -60,7 +60,7 @@ export  default function ProgrammesPage() {
 
       {isLoading ? <p className="text-slate-400">Chargement…</p> : (
         <div className="space-y-4">
-          {programmes.map(p => (
+          {programmes?.map(p => (
             <div key={p.id} className="bg-white rounded-xl border border-slate-100 shadow-sm">
               <div className="p-5 flex items-center justify-between">
                 <div className="flex items-center gap-4">

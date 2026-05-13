@@ -45,7 +45,7 @@ function Modal({ initial, onClose, onSave }) {
 }
 
 export  default  function PropositionsPage() {
-  const { user } = useAuth();
+  const { user } = useAuth() || {};
   const qc = useQueryClient();
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -53,7 +53,7 @@ export  default  function PropositionsPage() {
   const createMut = useMutation({ mutationFn: d => propositionAPI.create(d), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Proposition soumise'); setModal(false); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
   const updateMut = useMutation({ mutationFn: ({id,d}) => propositionAPI.update(id,d), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Mise à jour'); setEditing(null); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
   const deleteMut = useMutation({ mutationFn: id => propositionAPI.delete(id), onSuccess: () => { qc.invalidateQueries(['propositions']); toast.success('Supprimée'); }, onError: e => toast.error(e.response?.data?.error||'Erreur') });
-
+  console.log( `props is : ${JSON.stringify(props)}`   )
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -62,7 +62,7 @@ export  default  function PropositionsPage() {
       </div>
       {isLoading ? <p className="text-slate-400">Chargement…</p> : (
         <div className="space-y-3">
-          {props.map(p => (
+          {props?.map(p => (
             <div key={p.id} className="bg-white rounded-xl border border-slate-100 shadow-sm p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">

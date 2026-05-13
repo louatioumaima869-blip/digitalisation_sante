@@ -23,7 +23,7 @@ const endpoints = {
   dashboardAPI: '/dashboard/stats',
   axeAPI: '/axes',
   programmeAPI: '/programmes',
-  projectAPI: '/projets',
+  projetAPI: '/projets',
   reportAPI: '/report',
 
 
@@ -37,6 +37,7 @@ const apiObjects = Object.fromEntries(
     {
       list: async () => {
         const res = await API.get(path);
+        //console.log(`data is  : ${JSON.stringify(data)}`)
         return res.data;
       },
     },

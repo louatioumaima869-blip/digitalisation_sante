@@ -91,7 +91,7 @@ export default function AxesPolitiquesPage() {
       </div>
       {isLoading ? <p className="text-slate-400">Chargement…</p> : (
         <div className="space-y-4">
-          {axes.map(axe => (
+          {axes?.map(axe => (
             <div key={axe.id} className="bg-white rounded-xl border border-slate-100 shadow-sm">
               <div className="p-5 flex items-center justify-between">
                 <div className="flex-1">

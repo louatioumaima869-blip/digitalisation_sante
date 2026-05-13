@@ -87,7 +87,7 @@ export default function ArbitragePage() {
   const [selected, setSelected] = useState(null);
   const [showHisto, setShowHisto] = useState(false);
   const { data: propositions = [] } = useQuery({ queryKey: ['arbitrage-list'], queryFn: arbitrageAPI.list, enabled: isDirecteur });
-  const { data: historique = [] } = useQuery({ queryKey: ['arbitrage-histo'], queryFn: arbitrageAPI.historique, enabled: showHisto });
+  const { data: historique = [] } = useQuery({ queryKey: ['arbitrage-histo'], queryFn: arbitrageAPI.list, enabled: showHisto });
   const { data: axes = [] } = useQuery({ queryKey: ['axes'], queryFn: () => import('./services/api').then(m => m.axeAPI.list()) });
 
   const decideMut = useMutation({

@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { dashboardAPI, axeAPI } from './services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -51,7 +51,7 @@ export  default function DashboardPage() {
 
   const { data: stats } = useQuery({
     queryKey: ['dashboard'],
-    queryFn: dashboardAPI.stats
+    queryFn: dashboardAPI.list  
   });
 
   const { data: axes = [] } = useQuery({
@@ -103,28 +103,28 @@ export  default function DashboardPage() {
         {[
           {
             label: 'Total Projets',
-            value: stats.projets.total,
+            value: stats?.projets?.total,
             icon: FolderKanban,
             color: 'text-blue-600'
           },
 
           {
             label: 'Taux Exploitation',
-            value: `${stats.projets.taux}%`,
+            value: `${stats?.projets?.taux}%`,
             icon: TrendingUp,
             color: 'text-green-600'
           },
 
           {
             label: 'Structures',
-            value: stats.structures.total,
+            value: stats?.structures?.total,
             icon: Building2,
             color: 'text-violet-600'
           },
 
           {
             label: 'À Risque',
-            value: stats.projets.risques.length,
+            value: stats?.projets?.risques?.length,
             icon: AlertTriangle,
             color: 'text-red-600'
           }
@@ -173,12 +173,12 @@ export  default function DashboardPage() {
 
             <div
               className={`text-2xl font-bold ${
-                data.ics.ics >= 60
+                data?.ics?.ics >= 60
                   ? 'text-green-600'
                   : 'text-amber-600'
               }`}
             >
-              {data.ics.ics}%
+              {data?.ics?.ics}%
             </div>
 
           </div>

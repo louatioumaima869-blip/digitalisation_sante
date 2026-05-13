@@ -1,5 +1,14 @@
-const { PrismaClient } = require('@prisma/client');
+import { Pool } from "pg";
+import dotenv from "dotenv";
 
-const prisma = new PrismaClient();
+dotenv.config();
 
-module.exports = prisma;
+const pool = new Pool({
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASS,
+  port: Number(process.env.DB_PORT),
+});
+
+export default pool;

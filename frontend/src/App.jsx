@@ -17,11 +17,12 @@ import Budget from './pages/budget.jsx';
 import Register from './pages/register.jsx';
 import Report from './pages/report.jsx';
 import Dependance from './pages/dependance.jsx';
-import notification from './pages/notification.jsx';
+import Notification from './pages/notification.jsx';
 import Logiciel from './pages/Logiciels.jsx';
-import module from './pages/Modules.jsx';
-import sanitary from './pages/SanitaryEntities.jsx';
+import Module from './pages/Modules.jsx';
+import Sanitary from './pages/SanitaryEntities.jsx';
 import ISCIndicateur from './pages/ISCIndicateur.jsx';
+import Modules from './pages/Modules.jsx';
 // import dependanceModule from './pages/dependanceModule.jsx';
 
 
@@ -79,9 +80,9 @@ export default function App() {
             <Route path="notification" element={<Users />} /> 
             <Route path="report" element={<Report />} />
             <Route path="dependance" element={<Dependance />} />
-            <Route path="logiciels" element={<logiciel />} />
-            <Route path="modules" element={<modules />} />
-            <Route path="sanitary" element={<sanitary />} />
+            <Route path="logiciels" element={<Logiciel />} />
+            <Route path="modules" element={<Modules />} />
+            <Route path="sanitary" element={<Sanitary />} />
             {/* <Route path="dependanceModule" element={<dependanceModule />} /> */}
           </Route>
         </Routes>

@@ -8,7 +8,10 @@ export default function BudgetPage() {
   const [prog, setProg] = useState(null); const [budgets, setB] = useState([]);
   const [loading, setL] = useState(true); const [err, setErr] = useState(''); const [ok, setOk] = useState('');
   const [editId, setEI] = useState(null); const [editForm, setEF] = useState({});
-  const fetch = async () => { try { setL(true); const [pR,bR] = await Promise.all([getProgrammeById(id),getBudgetProgramme(id)]); setProg(pR.data); setB(bR.data); } catch { setErr('Erreur chargement'); } finally { setL(false); } };
+  const fetch = async () => { try {
+     setL(true); 
+     const [pR, bR] = await Promise.all([getProgrammeById(id), getBudgetProgramme(id)]); setProg(pR.data); setB(bR.data); 
+    } catch { setErr('Erreur chargement'); } finally { setL(false); } };
   useEffect(() => { fetch(); }, [id]);
   const tp = budgets.reduce((s,b)=>s+Number(b.montant_propose||0),0);
   const tv = budgets.reduce((s,b)=>s+Number(b.montant_valide||0),0);

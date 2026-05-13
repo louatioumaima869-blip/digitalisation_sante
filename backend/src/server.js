@@ -20,7 +20,7 @@ const notificationRoutes = require('./routes/notification.routes');
 const logicielRoutes = require('./routes/logiciel.routes');
 const moduleRoutes = require('./routes/module.routes');
 const sanitaryRoutes = require('./routes/sanitary.routes');
-const dependanceModule = require('./routes/dependanceModule.routes');
+const dependanceModuleRoutes = require('./routes/dependanceModule.routes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
